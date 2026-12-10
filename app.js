@@ -18,6 +18,7 @@ const LEAFLET_CLUSTER_JS_INTEGRITY = 'sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATN
 
 let escApiKey = localStorage.getItem('esc_gemini_key') || '';
 let mapInstance = null;
+let arenaUpdatesPaused = false;
 let mapLayer = null;
 let eventMarkersById = {};
 let staticMarkers = [];
@@ -170,9 +171,11 @@ function isViewVisible(view) {
 
 function renderViewIfDirty(view) {
   if (!dirtyViews[view] || !isViewVisible(view)) return;
+  let viewRoot = null;
   if (view === 'pulse-list') {
     renderEvents(getFilteredEvents());
     dirtyViews['pulse-list'] = false;
+    viewRoot = document.getElementById('pulseListContainer');
   } else if (view === 'pulse-map') {
     const filtered = getFilteredEvents();
     renderMapPins(filtered);
@@ -192,6 +195,7 @@ function renderViewIfDirty(view) {
             renderMapPins(latestFiltered);
             renderLeafletMarkers(latestFiltered);
             dirtyViews['pulse-map'] = false;
+            enforceA11yDefaults(document.getElementById('pulseMapContainer'));
           })
           .catch(() => {
             if (isViewVisible('pulse-map')) {
@@ -200,23 +204,33 @@ function renderViewIfDirty(view) {
           });
       }
     }
+    viewRoot = document.getElementById('pulseMapContainer');
   } else if (view === 'arena') {
-    renderLiveTheater();
+    selectLiveMatch(state.activeLiveIdx);
+    updateArenaPauseButton();
     renderArenaLists();
     dirtyViews['arena'] = false;
+    viewRoot = document.getElementById('view-arena');
   } else if (view === 'connect') {
     renderConnect();
     dirtyViews['connect'] = false;
+    viewRoot = document.getElementById('view-connect');
   } else if (view === 'hub-chats') {
     renderChatThreads();
     renderActiveChat();
     dirtyViews['hub-chats'] = false;
+    viewRoot = document.getElementById('hub-chats');
   } else if (view === 'hub-perks') {
     renderPerksAndTickets();
     dirtyViews['hub-perks'] = false;
+    viewRoot = document.getElementById('hub-perks');
   } else if (view === 'hub-passport') {
     renderPassport();
     dirtyViews['hub-passport'] = false;
+    viewRoot = document.getElementById('hub-passport');
+  }
+  if (viewRoot) {
+    enforceA11yDefaults(viewRoot);
   }
 }
 
@@ -231,11 +245,114 @@ function escapeHTML(str) {
     .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
 }
 
+// =========================================================================
+// REUSABLE A11Y ICON HELPERS & DOM BOOT GUARD
+// =========================================================================
+function renderIcon(name, className = '') {
+  const classes = className ? `material-symbols-outlined ${escapeHTML(className)}` : 'material-symbols-outlined';
+  return `<span class="${classes}" aria-hidden="true">${escapeHTML(name)}</span>`;
+}
+
+function renderIconButton({ icon, label, action = '', target = '', className = '', iconClass = '' } = {}) {
+  const safeLabel = escapeHTML(String(label ?? '').trim());
+  if (!safeLabel) {
+    console.warn('[a11y] renderIconButton called without a non-empty label for icon:', icon);
+  }
+  const actionAttr = action ? ` data-action="${escapeHTML(action)}"` : '';
+  const targetAttr = target !== '' && target !== null && target !== undefined ? ` data-target="${escapeHTML(target)}"` : '';
+  const classAttr = className ? ` class="${escapeHTML(className)}"` : '';
+  return `<button type="button"${actionAttr}${targetAttr}${classAttr} aria-label="${safeLabel}" title="${safeLabel}">${renderIcon(icon, iconClass)}</button>`;
+}
+
+function enforceA11yDefaults(root = document) {
+  const scope = root || document;
+  scope.querySelectorAll('.material-symbols-outlined').forEach(el => {
+    if (el.getAttribute('aria-hidden') !== 'true') {
+      el.setAttribute('aria-hidden', 'true');
+    }
+  });
+
+  scope.querySelectorAll('svg.pointer-events-none, .pointer-events-none svg').forEach(svg => {
+    if (svg.getAttribute('aria-hidden') !== 'true') {
+      svg.setAttribute('aria-hidden', 'true');
+    }
+    if (svg.getAttribute('focusable') !== 'false') {
+      svg.setAttribute('focusable', 'false');
+    }
+  });
+
+  scope.querySelectorAll('button').forEach(btn => {
+    const hasAriaLabel = Boolean((btn.getAttribute('aria-label') || '').trim());
+    const hasAriaLabelledBy = Boolean((btn.getAttribute('aria-labelledby') || '').trim());
+    if (hasAriaLabel || hasAriaLabelledBy) return;
+
+    const hasIcon = Boolean(btn.querySelector('.material-symbols-outlined, svg'));
+    if (!hasIcon) return;
+
+    const clone = btn.cloneNode(true);
+    clone.querySelectorAll('[aria-hidden="true"]').forEach(node => node.remove());
+    const visibleText = (clone.textContent || '').trim();
+    if (!visibleText) {
+      console.warn('[a11y] Icon-only <button> is missing an accessible name (aria-label):', btn);
+    }
+  });
+}
+
+// =========================================================================
+// SHARED ARIA STATE & LIVE REGION HELPERS
+// =========================================================================
+function setPressedState(el, pressed) {
+  if (!el) return;
+  el.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+}
+
+function setCurrentNav(el, isCurrent) {
+  if (!el) return;
+  if (isCurrent) {
+    el.setAttribute('aria-current', 'page');
+  } else {
+    el.removeAttribute('aria-current');
+  }
+}
+
+function announceStatus(target, message, { isAlert = false, html = null, onRender = null } = {}) {
+  const el = typeof target === 'string' ? document.getElementById(target) : target;
+  if (!el) return;
+  const wasHidden = el.classList.contains('hidden');
+  const token = String((Number(el.dataset.announceToken) || 0) + 1);
+  el.dataset.announceToken = token;
+  el.setAttribute('role', isAlert ? 'alert' : 'status');
+  el.setAttribute('aria-live', isAlert ? 'assertive' : 'polite');
+  if (wasHidden) {
+    el.classList.remove('hidden');
+  }
+  el.textContent = '';
+
+  const applyContent = () => {
+    if (el.dataset.announceToken !== token) return;
+    if (html !== null) {
+      el.innerHTML = html;
+    } else {
+      el.textContent = message;
+    }
+    if (typeof onRender === 'function') onRender(el);
+  };
+
+  if (wasHidden) {
+    requestAnimationFrame(() => requestAnimationFrame(applyContent));
+  } else {
+    requestAnimationFrame(applyContent);
+  }
+}
+
 function showToast(message, tone = 'sage') {
   const container = document.getElementById('toastContainer');
   const dotColors = { sage: 'bg-sage', ochre: 'bg-ochre', plum: 'bg-plum', crimson: 'bg-crimson' };
   const el = document.createElement('div');
   el.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-espresso text-ivory text-xs font-semibold shadow-2xl flex items-center gap-2 transition-all border border-ochre/30';
+  if (tone === 'crimson') {
+    el.setAttribute('role', 'alert');
+  }
   el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColors[tone] || dotColors.sage}"></span><span>${escapeHTML(message)}</span>`;
   container.appendChild(el);
   setTimeout(() => {
@@ -347,8 +464,15 @@ async function testEscGeminiKey() {
   const val = document.getElementById('escGeminiKey').value.trim();
   const st = document.getElementById('escKeyStatus');
   const btn = document.getElementById('escTestKeyBtn');
-  st.classList.remove('hidden');
-  if (!val) { st.className = 'text-xs font-mono text-crimson'; st.textContent = '✗ Paste a Google AI Studio key first.'; return; }
+  const setStatusTone = (toneClass) => {
+    st.classList.remove('text-sage', 'text-crimson');
+    st.classList.add(toneClass);
+  };
+  if (!val) {
+    setStatusTone('text-crimson');
+    announceStatus(st, '✗ Paste a Google AI Studio key first.', { isAlert: true });
+    return;
+  }
   btn.disabled = true; btn.textContent = 'Testing...';
   try {
     const res = await fetch(
@@ -363,16 +487,16 @@ async function testEscGeminiKey() {
       }
     );
     if (res.ok) {
-      st.className = 'text-xs font-mono text-sage';
-      st.textContent = `✓ Connected cleanly to ${GEMINI_MODEL}!`;
+      setStatusTone('text-sage');
+      announceStatus(st, `✓ Connected cleanly to ${GEMINI_MODEL}!`, { isAlert: false });
     } else {
       const e = await res.json().catch(() => ({}));
-      st.className = 'text-xs font-mono text-crimson';
-      st.textContent = `✗ HTTP ${res.status}: ${e.error?.message || 'Key rejected'}`;
+      setStatusTone('text-crimson');
+      announceStatus(st, `✗ HTTP ${res.status}: ${e.error?.message || 'Key rejected'}`, { isAlert: true });
     }
   } catch {
-    st.className = 'text-xs font-mono text-crimson';
-    st.textContent = '✗ Network error reaching Gemini API.';
+    setStatusTone('text-crimson');
+    announceStatus(st, '✗ Network error reaching Gemini API.', { isAlert: true });
   } finally {
     btn.disabled = false; btn.textContent = 'Test Key';
   }
@@ -389,7 +513,11 @@ function clearEscGeminiKey() {
   escApiKey = '';
   localStorage.removeItem('esc_gemini_key');
   document.getElementById('escGeminiKey').value = '';
-  document.getElementById('escKeyStatus').classList.add('hidden');
+  const st = document.getElementById('escKeyStatus');
+  st.classList.add('hidden');
+  st.textContent = '';
+  st.setAttribute('role', 'status');
+  st.setAttribute('aria-live', 'polite');
   updateAiPill();
   showToast('Using offline Instant Engine', 'ochre');
 }
@@ -589,12 +717,14 @@ function switchTab(tab, subTab = null) {
     btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
       active ? 'bg-ochreSoft/85 text-espresso warm-border border-ochre/40 shadow-sm' : 'text-umber hover:text-espresso hover:bg-ivory/70'
     }`;
+    setCurrentNav(btn, active);
   });
   document.querySelectorAll('.mob-nav').forEach(btn => {
     const active = btn.dataset.nav === tab;
     btn.className = `mob-nav flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold relative ${
-      active ? 'text-ochreDark font-bold' : 'text-umber'
+      active ? 'text-ochreText font-bold' : 'text-umber'
     }`;
+    setCurrentNav(btn, active);
   });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -640,20 +770,28 @@ function onPulseSearchInput() {
 
 function syncPulseModeUI() {
   const isList = state.pulseMode !== 'map';
+  const listBtn = document.getElementById('btn-pulse-list');
+  const mapBtn = document.getElementById('btn-pulse-map');
   document.getElementById('pulseListContainer').classList.toggle('hidden', !isList);
   document.getElementById('pulseMapContainer').classList.toggle('hidden', isList);
-  document.getElementById('btn-pulse-list').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
-  document.getElementById('btn-pulse-map').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+  listBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+  mapBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+  setPressedState(listBtn, isList);
+  setPressedState(mapBtn, !isList);
 }
 
 function renderPulseFilters() {
   const cats = ['All', 'Sports', 'Hobbies', 'LGBTQ+ Safe', 'Women-Only', 'Free'];
-  document.getElementById('pulseFilters').innerHTML = cats.map(c => {
+  const container = document.getElementById('pulseFilters');
+  container.innerHTML = cats.map(c => {
     const active = state.pulseFilter === c;
-    return `<button data-action="set-pulse-filter" data-target="${escapeHTML(c)}" class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+    return `<button data-action="set-pulse-filter" data-target="${escapeHTML(c)}" data-pulse-filter="${escapeHTML(c)}" class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
       active ? 'bg-ochre text-espresso font-bold shadow-sm' : 'bg-ivory warm-border text-umber hover:text-espresso hover:border-ochre'
     }">${escapeHTML(c)}</button>`;
   }).join('');
+  container.querySelectorAll('button[data-pulse-filter]').forEach(btn => {
+    setPressedState(btn, btn.dataset.pulseFilter === state.pulseFilter);
+  });
 }
 
 function setPulseFilter(cat) {
@@ -871,7 +1009,7 @@ function renderEvents(filteredEvents) {
           <div>
             <h3 class="font-serif font-bold text-lg text-espresso leading-snug">${escapeHTML(ev.title)}</h3>
             <p class="text-xs text-umber mt-1 flex items-center gap-1">
-              <span class="material-symbols-outlined text-[15px]">location_on</span>${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}
+              ${renderIcon('location_on', 'text-[15px]')}${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}
             </p>
           </div>
           <div class="flex flex-wrap items-center gap-2 text-[11px] pt-0.5">
@@ -1004,13 +1142,49 @@ function submitHostDrop() {
 // =========================================================================
 // TAB 2: ARENA (LIVE TELECAST, TOURNAMENTS, TEAMS & TALENT)
 // =========================================================================
+function updateArenaPauseButton() {
+  const btn = document.getElementById('btn-arena-pause');
+  const icon = document.getElementById('arenaPauseIcon');
+  const label = document.getElementById('arenaPauseLabel');
+  if (!btn) return;
+  setPressedState(btn, arenaUpdatesPaused);
+  if (icon) icon.textContent = arenaUpdatesPaused ? 'play_arrow' : 'pause';
+  if (label) label.textContent = arenaUpdatesPaused ? 'Resume Live Updates' : 'Pause Live Updates';
+}
+
+function toggleArenaLiveUpdates() {
+  arenaUpdatesPaused = !arenaUpdatesPaused;
+  updateArenaPauseButton();
+  if (arenaUpdatesPaused) {
+    lastTickTimestamp = null;
+  } else {
+    lastTickTimestamp = Date.now();
+  }
+  syncLiveTickerLifecycle();
+  announceStatus(
+    'arenaLiveStatus',
+    arenaUpdatesPaused ? 'Arena live updates paused.' : 'Arena live updates resumed.'
+  );
+}
+
+function createLiveChatItem(c) {
+  const row = document.createElement('div');
+  row.className = 'flex gap-2';
+  row.innerHTML = `
+    <span class="font-mono font-bold text-ochreText shrink-0">@${escapeHTML(c.user)}:</span>
+    <span class="text-espresso">${escapeHTML(c.text)}</span>`;
+  return row;
+}
+
 function selectLiveMatch(idx) {
   state.activeLiveIdx = idx;
   [0, 1].forEach(i => {
     const pill = document.getElementById(`match-pill-${i}`);
-    pill.className = i === idx
+    const active = i === idx;
+    pill.className = active
       ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-crimson text-white transition shadow-sm'
       : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ivory text-umber warm-border hover:text-espresso transition';
+    setPressedState(pill, active);
   });
   renderLiveTheater();
 }
@@ -1034,11 +1208,7 @@ function renderLiveTheater() {
   document.getElementById('liveCommentary').textContent = m.commentary[commentaryIndex % m.commentary.length];
 
   const chatBox = document.getElementById('liveChatFeed');
-  chatBox.innerHTML = m.chat.map(c => `
-    <div class="flex gap-2">
-      <span class="font-mono font-bold text-ochreDark shrink-0">@${escapeHTML(c.user)}:</span>
-      <span class="text-espresso">${escapeHTML(c.text)}</span>
-    </div>`).join('');
+  chatBox.replaceChildren(...m.chat.map(createLiveChatItem));
   chatBox.scrollTop = chatBox.scrollHeight;
 }
 
@@ -1057,9 +1227,12 @@ function sendLiveChat() {
   const input = document.getElementById('liveChatInput');
   const text = input.value.trim();
   if (!text) return;
-  LIVE_MATCHES[state.activeLiveIdx].chat.push({ user: state.user.name.toLowerCase(), text });
+  const newMsg = { user: state.user.name.toLowerCase(), text };
+  LIVE_MATCHES[state.activeLiveIdx].chat.push(newMsg);
   input.value = '';
-  renderLiveTheater();
+  const chatBox = document.getElementById('liveChatFeed');
+  chatBox.appendChild(createLiveChatItem(newMsg));
+  chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function endorseTalent(talentId) {
@@ -1078,7 +1251,7 @@ function renderArenaLists() {
         <h3 class="font-serif font-bold text-base text-espresso leading-snug">${escapeHTML(t.name)}</h3>
         <p class="text-[11px] text-umber">${escapeHTML(t.venue)}</p>
         <div class="pt-2 space-y-1 text-xs font-mono">
-          <div class="flex justify-between"><span class="text-umber">Prize</span><span class="text-ochreDark font-bold">${escapeHTML(t.prize)}</span></div>
+          <div class="flex justify-between"><span class="text-umber">Prize</span><span class="text-ochreText font-bold">${escapeHTML(t.prize)}</span></div>
           <div class="flex justify-between"><span class="text-umber">Entry</span><span class="text-espresso font-bold">₹${t.fee}</span></div>
           <div class="flex justify-between"><span class="text-umber">Slots</span><span class="text-sage font-bold">${t.slotsLeft} left</span></div>
         </div>
@@ -1092,7 +1265,7 @@ function renderArenaLists() {
 
   document.getElementById('teamLeaderboard').innerHTML = state.teams.map(team => `
     <tr class="hover:bg-parchment/60">
-      <td class="py-3 font-mono ${team.rank === 1 ? 'text-ochreDark font-bold' : 'text-umber'}">${team.rank}</td>
+      <td class="py-3 font-mono ${team.rank === 1 ? 'text-ochreText font-bold' : 'text-umber'}">${team.rank}</td>
       <td class="py-3">
         <p class="font-bold text-espresso">${escapeHTML(team.name)}</p>
         <p class="text-[10px] text-umber">${escapeHTML(team.area)}</p>
@@ -1182,15 +1355,20 @@ function renderConnect() {
     btn.className = `cmode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition ${
       active ? 'bg-espresso text-ivory shadow-sm' : 'text-umber hover:text-espresso'
     }`;
+    setPressedState(btn, active);
   });
 
   const filterTags = ['All', 'LGBTQ+ Friendly', 'Queer', 'Women', 'Men', 'Non-Binary', 'Introvert', 'Extrovert'];
-  document.getElementById('identityFilterBar').innerHTML = filterTags.map(tag => {
+  const filterBar = document.getElementById('identityFilterBar');
+  filterBar.innerHTML = filterTags.map(tag => {
     const active = state.connectIdentityFilter === tag;
-    return `<button data-action="set-connect-identity-filter" data-target="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-[11px] font-semibold transition ${
+    return `<button data-action="set-connect-identity-filter" data-target="${escapeHTML(tag)}" data-identity-filter="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-[11px] font-semibold transition ${
       active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
     }">${escapeHTML(tag)}</button>`;
   }).join('');
+  filterBar.querySelectorAll('button[data-identity-filter]').forEach(btn => {
+    setPressedState(btn, btn.dataset.identityFilter === state.connectIdentityFilter);
+  });
 
   const myTargets = userInterestedGenders();
   const myGender = state.user.gender || 'Man';
@@ -1241,14 +1419,14 @@ function renderConnect() {
         </div>
 
         <div class="p-3 rounded-xl bg-parchment warm-border text-[11px] text-espresso">
-          <span class="text-ochreDark font-mono text-[10px] font-bold uppercase block mb-0.5">Ideal IRL Hangout</span>
+          <span class="text-ochreText font-mono text-[10px] font-bold uppercase block mb-0.5">Ideal IRL Hangout</span>
           ${escapeHTML(p.planIdea)}
         </div>
       </div>
 
       <div class="flex gap-2 pt-2">
         <button data-action="open-smart-plan" data-target="${escapeHTML(p.id)}" class="flex-1 py-2.5 rounded-xl bg-sand warm-border hover:border-plum text-xs font-bold text-espresso flex items-center justify-center gap-1.5 transition">
-          <span class="material-symbols-outlined text-[15px] text-plum">auto_awesome</span> Smart Plan
+          ${renderIcon('auto_awesome', 'text-[15px] text-plum')} Smart Plan
         </button>
         <button data-action="start-chat-with-person" data-target="${escapeHTML(p.id)}" class="flex-1 py-2.5 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shadow-sm">
           Connect &amp; Chat
@@ -1332,6 +1510,7 @@ function setHubSubTab(sub) {
     btn.className = `htab-btn px-4 py-1.5 rounded-lg text-xs font-bold transition ${
       active ? 'bg-espresso text-ivory shadow-sm' : 'text-umber hover:text-espresso'
     }`;
+    setPressedState(btn, active);
   });
   renderViewIfDirty(`hub-${sub}`);
 }
@@ -1349,7 +1528,7 @@ function renderChatThreads() {
     const active = th.id === state.activeChatId;
     const last = th.messages[th.messages.length - 1];
     return `
-      <button data-action="select-chat-thread" data-target="${escapeHTML(th.id)}" class="w-full text-left p-3 rounded-xl transition flex items-center gap-3 ${
+      <button data-action="select-chat-thread" data-target="${escapeHTML(th.id)}" data-thread-id="${escapeHTML(th.id)}" class="w-full text-left p-3 rounded-xl transition flex items-center gap-3 ${
         active ? 'bg-ochreSoft/70 warm-border border-ochre/50' : 'hover:bg-parchment'
       }">
         <div class="w-10 h-10 rounded-xl bg-sandDeep flex items-center justify-center font-serif font-bold text-sm text-espresso shrink-0">
@@ -1364,12 +1543,29 @@ function renderChatThreads() {
         </div>
       </button>`;
   }).join('');
+  container.querySelectorAll('button[data-thread-id]').forEach(btn => {
+    setPressedState(btn, btn.dataset.threadId === state.activeChatId);
+  });
 }
 
 function selectChatThread(id) {
   state.activeChatId = id;
   saveState();
   invalidateAndRender('hub-chats');
+}
+
+function createChatMessageItem(m) {
+  const wrap = document.createElement('div');
+  wrap.className = `flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`;
+  wrap.innerHTML = `
+    <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
+      m.from === 'me' ? 'bg-espresso text-ivory rounded-br-sm' : 'bg-ivory warm-border text-espresso rounded-bl-sm'
+    }">
+      ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreText mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
+      <p>${escapeHTML(m.text)}</p>
+      <p class="text-[9px] mt-1 ${m.from === 'me' ? 'text-ivory/60' : 'text-umber'}">${escapeHTML(m.time)}</p>
+    </div>`;
+  return wrap;
 }
 
 function renderActiveChat() {
@@ -1388,16 +1584,7 @@ function renderActiveChat() {
   }
 
   const box = document.getElementById('chatMessagesBox');
-  box.innerHTML = th.messages.map(m => `
-    <div class="flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}">
-      <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
-        m.from === 'me' ? 'bg-espresso text-ivory rounded-br-sm' : 'bg-ivory warm-border text-espresso rounded-bl-sm'
-      }">
-        ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreDark mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
-        <p>${escapeHTML(m.text)}</p>
-        <p class="text-[9px] mt-1 ${m.from === 'me' ? 'text-ivory/60' : 'text-umber'}">${escapeHTML(m.time)}</p>
-      </div>
-    </div>`).join('');
+  box.replaceChildren(...th.messages.map(createChatMessageItem));
   box.scrollTop = box.scrollHeight;
 }
 
@@ -1408,10 +1595,18 @@ async function sendThreadMessage() {
   if (!text || !th) return;
 
   const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-  th.messages.push({ from: 'me', text, time: now });
+  const userMsg = { from: 'me', text, time: now };
+  th.messages.push(userMsg);
   input.value = '';
   saveState();
-  invalidateAndRender('hub-chats');
+  if (isViewVisible('hub-chats')) {
+    renderChatThreads();
+    const box = document.getElementById('chatMessagesBox');
+    box.appendChild(createChatMessageItem(userMsg));
+    box.scrollTop = box.scrollHeight;
+  } else {
+    markViewsDirty('hub-chats');
+  }
 
   const aiReply = await callGeminiOptional(
     `You are ${th.name} chatting casually in Chennai on ESC about "${th.pinnedPlan || 'a meetup'}". Reply warmly in 1 short sentence to: "${text}"`,
@@ -1423,13 +1618,23 @@ async function sendThreadMessage() {
       `Count me in! Let's redeem that Brew Room filter coffee perk after.`,
       `Perfect — see you there! Protecting my 98% Show-Up Score 😄`
     ];
-    th.messages.push({
+    const replyMsg = {
       from: 'them',
       text: aiReply || fallbacks[Math.floor(Math.random() * fallbacks.length)],
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    });
+    };
+    th.messages.push(replyMsg);
     saveState();
-    invalidateAndRender('hub-chats');
+    if (isViewVisible('hub-chats')) {
+      renderChatThreads();
+      if (state.activeChatId === th.id) {
+        const activeBox = document.getElementById('chatMessagesBox');
+        activeBox.appendChild(createChatMessageItem(replyMsg));
+        activeBox.scrollTop = activeBox.scrollHeight;
+      }
+    } else {
+      markViewsDirty('hub-chats');
+    }
   }, aiReply ? 250 : 850);
 }
 
@@ -1490,7 +1695,7 @@ function renderPerksAndTickets() {
             <span class="font-serif font-bold text-base text-espresso">${escapeHTML(p.brand)}</span>
             <span class="text-[10px] font-mono text-umber">${p.left} left</span>
           </div>
-          <p class="text-xs text-ochreDark font-bold mt-1">${escapeHTML(p.deal)}</p>
+          <p class="text-xs text-ochreText font-bold mt-1">${escapeHTML(p.deal)}</p>
           <p class="text-[11px] text-umber mt-0.5">📍 ${escapeHTML(p.area)}</p>
         </div>
         <div class="flex items-center justify-between gap-2 pt-2.5 warm-border-t">
@@ -1534,12 +1739,16 @@ function renderPassport() {
   document.getElementById('escGeminiKey').value = escApiKey;
   updateAiPill();
 
-  document.getElementById('editIdentityChips').innerHTML = IDENTITY_TAGS.map(tag => {
+  const chipsEl = document.getElementById('editIdentityChips');
+  chipsEl.innerHTML = IDENTITY_TAGS.map(tag => {
     const active = u.identity.includes(tag);
-    return `<button type="button" aria-pressed="${active}" data-action="toggle-user-identity" data-target="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
+    return `<button type="button" aria-pressed="${active}" data-action="toggle-user-identity" data-target="${escapeHTML(tag)}" data-identity-tag="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
       active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
     }">${escapeHTML(tag)}</button>`;
   }).join('');
+  chipsEl.querySelectorAll('button[data-identity-tag]').forEach(btn => {
+    setPressedState(btn, u.identity.includes(btn.dataset.identityTag));
+  });
 }
 
 function toggleUserIdentity(tag) {
@@ -1576,8 +1785,9 @@ async function runConcierge(mood) {
   const box = document.getElementById('conciergeResult');
   const pick = CONCIERGE_RECOMMENDATIONS[mood];
   if (!pick) return;
-  box.classList.remove('hidden');
-  box.innerHTML = `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" data-action="concierge-go" data-target="${escapeHTML(mood)}" class="text-ochreDark font-mono text-[11px] font-bold underline">Jump there →</button>`;
+  announceStatus(box, pick.text, {
+    html: `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" data-action="concierge-go" data-target="${escapeHTML(mood)}" class="text-ochreText font-mono text-[11px] font-bold underline">Jump there →</button>`
+  });
 }
 
 function renderSidebarTicket() {
@@ -1650,6 +1860,9 @@ function handleDocumentClick(event) {
       break;
     case 'select-live-match':
       selectLiveMatch(parseInt(target, 10));
+      break;
+    case 'toggle-arena-live-updates':
+      toggleArenaLiveUpdates();
       break;
     case 'cheer-live-match':
       cheerLiveMatch();
@@ -1776,10 +1989,11 @@ function isSidebarTickerVisible() {
 }
 
 function shouldRunLiveTicker() {
-  return document.visibilityState === 'visible' && (isArenaTickerVisible() || isSidebarTickerVisible());
+  return !arenaUpdatesPaused && document.visibilityState === 'visible' && (isArenaTickerVisible() || isSidebarTickerVisible());
 }
 
 function advanceLiveMatches(now = Date.now()) {
+  if (arenaUpdatesPaused) return;
   if (lastTickTimestamp === null) {
     lastTickTimestamp = now;
     return;
@@ -1845,7 +2059,10 @@ function tickLiveMatches() {
 }
 
 function syncLiveTickerLifecycle() {
-  if (shouldRunLiveTicker()) {
+  if (arenaUpdatesPaused) {
+    lastTickTimestamp = null;
+    stopLiveTicker();
+  } else if (shouldRunLiveTicker()) {
     advanceLiveMatches(Date.now());
     syncVisibleTickerNodes();
     if (tickerId === null) {
@@ -1883,6 +2100,7 @@ function renderAll() {
   switchTab('pulse');
   bindLiveTickerListeners();
   syncLiveTickerLifecycle();
+  enforceA11yDefaults();
 }
 
 function initApp() {
