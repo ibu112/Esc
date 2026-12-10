@@ -107,7 +107,15 @@ No installation, package manager, or build step is required.
    python -m http.server 8000
    ```
 
-> **Note:** An internet connection is used for CDN assets (Tailwind CSS, Google Fonts, Material Symbols, Leaflet, and CARTO map tiles).
+> **Note:** Tailwind CSS is precompiled locally into `dist/tailwind.css` and served as a static stylesheet (no runtime CDN compiler). An internet connection is still used for Google Fonts, Material Symbols, Leaflet, and CARTO map tiles.
+
+If you edit Tailwind utility classes in `index.html`, rebuild and verify the static stylesheet before committing:
+
+```bash
+npm install
+npm run build:css
+npm run verify:css
+```
 
 ---
 
@@ -137,7 +145,7 @@ All state is persisted client-side in `localStorage`:
 ## Tech Stack
 
 - **Core**: Vanilla HTML5, CSS3, and ES6+ JavaScript (single-file architecture in `index.html`)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) (CDN) + custom Madras sand/archival paper textures & inline SVG illustrations
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) v3.4 (precompiled static stylesheet at `dist/tailwind.css`) + custom Madras sand/archival paper textures & inline SVG illustrations
 - **Typography & Icons**: Google Fonts (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`) & Material Symbols Outlined
 - **Maps**: [Leaflet](https://leafletjs.com/) (`v1.9.4`) with CARTO Voyager basemap tiles
 - **Optional AI**: Google Generative Language API (`gemini-3.5-flash-lite`)
