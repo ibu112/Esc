@@ -5,11 +5,17 @@ const STORAGE_KEY = 'esc_chennai_heritage_v2';
 const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian', 'Bisexual', 'Non-Binary', 'Women', 'Men', 'Introvert', 'Extrovert'];
 
+const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+
 let escApiKey = localStorage.getItem('esc_gemini_key') || '';
 let mapInstance = null;
 let staticMapLayer = null;
 let eventMapLayer = null;
 let staticMapLayerPopulated = false;
+let leafletAssetsPromise = null;
+let leafletCssLoaded = false;
+let leafletLoadAttempted = false;
 let activeTab = 'pulse';
 let pulseSearchTimer = null;
 const PULSE_SEARCH_DEBOUNCE_MS = 140;
@@ -22,6 +28,74 @@ const dirtyViews = {
   'hub-perks': true,
   'hub-passport': true
 };
+
+function isLeafletReady() {
+  return Boolean(window.L && (leafletCssLoaded || !leafletLoadAttempted));
+}
+
+function loadLeafletAssets() {
+  if (isLeafletReady()) {
+    return Promise.resolve(window.L);
+  }
+  if (leafletAssetsPromise) return leafletAssetsPromise;
+  leafletLoadAttempted = true;
+
+  const loadCss = () => new Promise((resolve, reject) => {
+    if (leafletCssLoaded) {
+      resolve();
+      return;
+    }
+    const link = document.createElement('link');
+    link.rel = 'stylesheet';
+    link.href = LEAFLET_CSS_URL;
+    link.onload = () => {
+      leafletCssLoaded = true;
+      resolve();
+    };
+    link.onerror = () => {
+      link.remove();
+      reject(new Error('Failed to load Leaflet CSS'));
+    };
+    const appStylesheet = document.head.querySelector('link[href$="styles.css"], style');
+    if (appStylesheet) {
+      document.head.insertBefore(link, appStylesheet);
+    } else {
+      document.head.appendChild(link);
+    }
+  });
+
+  const loadJs = () => new Promise((resolve, reject) => {
+    if (window.L) {
+      resolve(window.L);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = LEAFLET_JS_URL;
+    script.async = true;
+    script.onload = () => {
+      if (window.L) {
+        resolve(window.L);
+      } else {
+        script.remove();
+        reject(new Error('Leaflet loaded without window.L'));
+      }
+    };
+    script.onerror = () => {
+      script.remove();
+      reject(new Error('Failed to load Leaflet JS'));
+    };
+    document.head.appendChild(script);
+  });
+
+  leafletAssetsPromise = Promise.all([loadCss(), loadJs()])
+    .then(() => window.L)
+    .catch((err) => {
+      leafletAssetsPromise = null;
+      throw err;
+    });
+
+  return leafletAssetsPromise;
+}
 
 function markViewsDirty(...views) {
   views.forEach(v => {
@@ -52,11 +126,32 @@ function renderViewIfDirty(view) {
     renderEvents(getFilteredEvents());
     dirtyViews['pulse-list'] = false;
   } else if (view === 'pulse-map') {
-    initLeafletMap();
     const filtered = getFilteredEvents();
     renderMapPins(filtered);
-    renderLeafletMarkers(filtered);
-    dirtyViews['pulse-map'] = false;
+    if (isLeafletReady()) {
+      initLeafletMap();
+      renderLeafletMarkers(filtered);
+      dirtyViews['pulse-map'] = false;
+    } else {
+      const alreadyLoading = Boolean(leafletAssetsPromise);
+      const loadPromise = loadLeafletAssets();
+      if (!alreadyLoading) {
+        loadPromise
+          .then(() => {
+            if (!isViewVisible('pulse-map')) return;
+            initLeafletMap();
+            const latestFiltered = getFilteredEvents();
+            renderMapPins(latestFiltered);
+            renderLeafletMarkers(latestFiltered);
+            dirtyViews['pulse-map'] = false;
+          })
+          .catch(() => {
+            if (isViewVisible('pulse-map')) {
+              showToast('Could not load interactive map. Tap Map to retry or use the pin list below.', 'crimson');
+            }
+          });
+      }
+    }
   } else if (view === 'arena') {
     renderLiveTheater();
     renderArenaLists();
@@ -102,13 +197,76 @@ function showToast(message, tone = 'sage') {
   }, 3000);
 }
 
-function openModal(id) {
-  const m = document.getElementById(id);
-  if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+const modalTriggers = new WeakMap();
+const initializedModals = new WeakSet();
+const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+function isVisibleFocusable(el) {
+  return Boolean(el && el.isConnected && typeof el.focus === 'function' && el.getClientRects().length > 0);
 }
+
+function restoreModalFocus(dialog) {
+  const trigger = modalTriggers.get(dialog);
+  modalTriggers.delete(dialog);
+  if (isVisibleFocusable(trigger)) {
+    trigger.focus();
+    return;
+  }
+  const fallback = Array.from(document.querySelectorAll('#desktopNav .nav-btn, nav .mob-nav, main button')).find(isVisibleFocusable);
+  if (fallback) fallback.focus();
+}
+
+function initDialogElement(dialog) {
+  if (!dialog || initializedModals.has(dialog)) return;
+  initializedModals.add(dialog);
+
+  dialog.addEventListener('close', () => {
+    dialog.classList.add('hidden');
+    dialog.classList.remove('flex');
+    restoreModalFocus(dialog);
+  });
+
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog) {
+      closeModal(dialog.id);
+    }
+  });
+}
+
+function initModalDialogs() {
+  document.querySelectorAll('dialog.esc-modal').forEach(initDialogElement);
+}
+
+function openModal(id) {
+  const dialog = document.getElementById(id);
+  if (!dialog) return;
+  initDialogElement(dialog);
+  if (dialog.open) return;
+
+  if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+    modalTriggers.set(dialog, document.activeElement);
+  } else {
+    modalTriggers.delete(dialog);
+  }
+
+  dialog.classList.remove('hidden');
+  dialog.classList.add('flex');
+  dialog.showModal();
+
+  const firstFocusable = dialog.querySelector(FOCUSABLE_SELECTOR);
+  if (firstFocusable && typeof firstFocusable.focus === 'function') {
+    firstFocusable.focus();
+  }
+}
+
 function closeModal(id) {
-  const m = document.getElementById(id);
-  if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+  const dialog = document.getElementById(id);
+  if (!dialog) return;
+  dialog.classList.add('hidden');
+  dialog.classList.remove('flex');
+  if (dialog.open) {
+    dialog.close();
+  }
 }
 
 // =========================================================================
@@ -408,6 +566,7 @@ function switchTab(tab, subTab = null) {
   } else if (tab === 'hub') {
     setHubSubTab(subTab || state.hubSubTab || 'chats');
   }
+  syncLiveTickerLifecycle();
 }
 
 // =========================================================================
@@ -613,13 +772,14 @@ function renderMapPins(filteredEvents) {
   const container = document.getElementById('mapPinList');
   if (container) {
     container.innerHTML = list.map(ev => `
-      <div data-action="focus-map-pin" data-target="${escapeHTML(ev.id)}" class="p-3.5 rounded-xl paper-card hover:border-ochre cursor-pointer transition flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</p>
-          <p class="text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</p>
-        </div>
-        <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener" data-stop-propagation="true"
-           class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre transition shrink-0">Go ↗</a>
+      <div class="p-3.5 rounded-xl paper-card hover:border-ochre transition flex items-center justify-between gap-3">
+        <button type="button" data-action="focus-map-pin" data-target="${escapeHTML(ev.id)}" class="interactive-card min-w-0 flex-1 rounded-lg cursor-pointer">
+          <span class="block text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</span>
+          <span class="block text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span>
+        </button>
+        <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener"
+           aria-label="Directions to ${escapeHTML(ev.title)}"
+           class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso transition shrink-0">Go ↗</a>
       </div>
     `).join('');
   }
@@ -1455,33 +1615,136 @@ function bindDelegatedEvents() {
 // =========================================================================
 // LIVE MATCH TICKER LOOP
 // =========================================================================
-setInterval(() => {
-  LIVE_MATCHES.forEach(m => {
-    m.seconds += 1;
-    if (m.seconds >= 60) { m.seconds = 0; m.minutes += 1; }
-  });
-  if (LIVE_MATCHES[0].seconds % 10 === 0) {
-    commentaryIndex += 1;
-    LIVE_MATCHES[0].viewers += Math.floor(Math.random() * 3) - 1;
+const desktopSidebarMediaQuery = window.matchMedia('(min-width: 1280px)');
+let tickerId = null;
+let lastTickTimestamp = null;
+let tickerListenersBound = false;
+
+function setTextIfChanged(el, nextValue) {
+  if (!el) return;
+  const nextText = String(nextValue);
+  if (el.textContent !== nextText) {
+    el.textContent = nextText;
   }
-  const cur = LIVE_MATCHES[state.activeLiveIdx];
-  document.getElementById('liveClock').textContent = formatClock(cur.minutes, cur.seconds);
-  document.getElementById('liveViewers').textContent = cur.viewers;
-  document.getElementById('liveCommentary').textContent = cur.commentary[commentaryIndex % cur.commentary.length];
-  document.getElementById('sideClock').textContent = formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds);
-  document.getElementById('sideViewers').textContent = LIVE_MATCHES[0].viewers;
-}, 1000);
+}
+
+function isArenaTickerVisible() {
+  const arenaView = document.getElementById('view-arena');
+  return Boolean(arenaView && arenaView.classList.contains('active'));
+}
+
+function isSidebarTickerVisible() {
+  return desktopSidebarMediaQuery.matches;
+}
+
+function shouldRunLiveTicker() {
+  return document.visibilityState === 'visible' && (isArenaTickerVisible() || isSidebarTickerVisible());
+}
+
+function advanceLiveMatches(now = Date.now()) {
+  if (lastTickTimestamp === null) {
+    lastTickTimestamp = now;
+    return;
+  }
+  const elapsedSeconds = Math.floor((now - lastTickTimestamp) / 1000);
+  if (elapsedSeconds <= 0) return;
+
+  lastTickTimestamp += elapsedSeconds * 1000;
+
+  const prevLeadTotalSec = LIVE_MATCHES[0].minutes * 60 + LIVE_MATCHES[0].seconds;
+  LIVE_MATCHES.forEach(m => {
+    const totalSeconds = m.minutes * 60 + m.seconds + elapsedSeconds;
+    m.minutes = Math.floor(totalSeconds / 60);
+    m.seconds = totalSeconds % 60;
+  });
+  const nextLeadTotalSec = prevLeadTotalSec + elapsedSeconds;
+  const tenSecondSteps = Math.floor(nextLeadTotalSec / 10) - Math.floor(prevLeadTotalSec / 10);
+
+  if (tenSecondSteps > 0) {
+    commentaryIndex += tenSecondSteps;
+    for (let i = 0; i < tenSecondSteps; i += 1) {
+      LIVE_MATCHES[0].viewers = Math.max(1, LIVE_MATCHES[0].viewers + Math.floor(Math.random() * 3) - 1);
+    }
+  }
+}
+
+function syncVisibleTickerNodes() {
+  if (document.visibilityState !== 'visible') return;
+
+  if (isArenaTickerVisible()) {
+    const cur = LIVE_MATCHES[state.activeLiveIdx] || LIVE_MATCHES[0];
+    setTextIfChanged(document.getElementById('liveClock'), formatClock(cur.minutes, cur.seconds));
+    setTextIfChanged(document.getElementById('liveViewers'), cur.viewers);
+    setTextIfChanged(
+      document.getElementById('liveCommentary'),
+      cur.commentary[commentaryIndex % cur.commentary.length]
+    );
+  }
+
+  if (isSidebarTickerVisible()) {
+    setTextIfChanged(
+      document.getElementById('sideClock'),
+      formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds)
+    );
+    setTextIfChanged(document.getElementById('sideViewers'), LIVE_MATCHES[0].viewers);
+  }
+}
+
+function stopLiveTicker() {
+  if (tickerId !== null) {
+    clearInterval(tickerId);
+    tickerId = null;
+  }
+}
+
+function tickLiveMatches() {
+  if (!shouldRunLiveTicker()) {
+    stopLiveTicker();
+    return;
+  }
+  advanceLiveMatches(Date.now());
+  syncVisibleTickerNodes();
+}
+
+function syncLiveTickerLifecycle() {
+  if (shouldRunLiveTicker()) {
+    advanceLiveMatches(Date.now());
+    syncVisibleTickerNodes();
+    if (tickerId === null) {
+      tickerId = setInterval(tickLiveMatches, 1000);
+    }
+  } else {
+    if (lastTickTimestamp === null) {
+      lastTickTimestamp = Date.now();
+    }
+    stopLiveTicker();
+  }
+}
+
+function bindLiveTickerListeners() {
+  if (tickerListenersBound) return;
+  tickerListenersBound = true;
+  document.addEventListener('visibilitychange', syncLiveTickerLifecycle);
+  if (typeof desktopSidebarMediaQuery.addEventListener === 'function') {
+    desktopSidebarMediaQuery.addEventListener('change', syncLiveTickerLifecycle);
+  } else if (typeof desktopSidebarMediaQuery.addListener === 'function') {
+    desktopSidebarMediaQuery.addListener(syncLiveTickerLifecycle);
+  }
+}
 
 // =========================================================================
 // BOOTSTRAP
 // =========================================================================
 function renderAll() {
+  initModalDialogs();
   markAllViewsDirty();
   renderPulseFilters();
   renderRailProfile();
   renderSidebarTicket();
   updateBadges();
   switchTab('pulse');
+  bindLiveTickerListeners();
+  syncLiveTickerLifecycle();
 }
 
 function initApp() {

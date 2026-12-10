@@ -10,9 +10,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
-  <!-- Leaflet Interactive Map (Free, Zero API Key) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script src="./tailwind-config.js"></script>
   <link rel="stylesheet" href="./styles.css" />
 </head>
@@ -92,18 +89,18 @@
       </div>
 
       <!-- Mini Passport Card -->
-      <div data-action="switch-tab" data-target="hub" data-subtab="passport" class="relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
-        <div class="flex items-center gap-3">
-          <div id="railAvatar" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white">A</div>
-          <div class="min-w-0 flex-1">
-            <p id="railName" class="text-sm font-bold text-espresso truncate">Aarav</p>
-            <p class="text-[11px] text-umber font-mono flex items-center gap-1">
+      <button type="button" data-action="switch-tab" data-target="hub" data-subtab="passport" class="interactive-card relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
+        <span class="flex items-center gap-3">
+          <span id="railAvatar" aria-hidden="true" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white shrink-0">A</span>
+          <span class="min-w-0 flex-1 block">
+            <span id="railName" class="block text-sm font-bold text-espresso truncate">Aarav</span>
+            <span class="text-[11px] text-umber font-mono flex items-center gap-1">
               <span class="text-sage font-bold">98%</span> Show-Up
-            </p>
-          </div>
+            </span>
+          </span>
           <span id="railProBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-ochreSoft text-espresso font-bold">ESC+</span>
-        </div>
-      </div>
+        </span>
+      </button>
     </aside>
 
     <!-- ===================================================== -->
@@ -578,20 +575,20 @@
     <!-- ===================================================== -->
     <aside class="hidden xl:flex flex-col w-80 shrink-0 sticky top-0 h-screen p-5 warm-border-l space-y-4 overflow-y-auto bg-sand/55">
       <!-- Watching Now Live Widget -->
-      <div data-action="switch-tab" data-target="arena" class="p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
-        <div class="flex items-center justify-between">
+      <button type="button" data-action="switch-tab" data-target="arena" class="interactive-card p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
+        <span class="flex items-center justify-between">
           <span class="text-[10px] font-mono font-bold text-crimson flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot"></span> WATCHING NOW · <span id="sideViewers">248</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot" aria-hidden="true"></span> WATCHING NOW · <span id="sideViewers">248</span>
           </span>
           <span class="text-[10px] font-mono text-umber font-bold" id="sideClock">38:14</span>
-        </div>
-        <div class="flex items-center justify-between text-xs font-bold text-espresso">
+        </span>
+        <span class="flex items-center justify-between text-xs font-bold text-espresso">
           <span>IITM Streetballers</span>
           <span class="font-mono px-2 py-0.5 rounded bg-ochreSoft text-espresso" id="sideScore">3 - 2</span>
           <span>Loyola Lions</span>
-        </div>
-        <p class="text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</p>
-      </div>
+        </span>
+        <span class="block text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</span>
+      </button>
 
       <!-- Instant Vibe Concierge -->
       <div class="p-4 rounded-2xl paper-card space-y-3">
@@ -656,11 +653,11 @@
   <!-- ==================== MODALS ==================== -->
 
   <!-- MODAL: HOST A DROP -->
-  <div id="modal-host" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" data-modal-backdrop="modal-host">
+  <dialog id="modal-host" aria-labelledby="hostModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between">
-        <h2 class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
-        <button data-action="close-modal" data-target="modal-host" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <h2 id="hostModalTitle" class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
+        <button type="button" data-action="close-modal" data-target="modal-host" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-3 text-sm">
         <div>
@@ -711,17 +708,17 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: SMART HANGOUT PLAN -->
-  <div id="modal-plan" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" data-modal-backdrop="modal-plan">
+  <dialog id="modal-plan" aria-labelledby="planModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[10px] font-mono uppercase text-plum font-bold">AI Concierge · Public Venue Plan</span>
           <h2 id="planModalTitle" class="font-serif text-xl font-extrabold text-espresso mt-0.5">Hangout Plan</h2>
         </div>
-        <button data-action="close-modal" data-target="modal-plan" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" data-action="close-modal" data-target="modal-plan" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <p id="planModalReason" class="text-xs text-espresso bg-parchment p-3.5 rounded-xl warm-border leading-relaxed"></p>
       <div id="planModalSteps" class="space-y-2.5"></div>
@@ -730,14 +727,14 @@
         <button id="planConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shadow-sm">Send Plan &amp; Chat</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TOURNAMENT REGISTRATION -->
-  <div id="modal-tournament" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" data-modal-backdrop="modal-tournament">
+  <dialog id="modal-tournament" aria-labelledby="tournModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h2 id="tournModalTitle" class="font-serif text-xl font-extrabold text-espresso">Join Competition</h2>
-        <button data-action="close-modal" data-target="modal-tournament" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" data-action="close-modal" data-target="modal-tournament" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div id="tournModalDetails" class="p-3.5 rounded-xl bg-parchment warm-border text-xs space-y-1.5"></div>
       <div class="space-y-3">
@@ -757,16 +754,16 @@
         Confirm Entry &amp; Get Pass
       </button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: ESC+ MEMBERSHIP -->
-  <div id="modal-pro" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" data-modal-backdrop="modal-pro">
+  <dialog id="modal-pro" aria-labelledby="proModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl bg-ivory warm-border p-6 space-y-5 text-center shadow-2xl">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-ochreSoft text-ochreDark flex items-center justify-center">
         <span class="material-symbols-outlined text-2xl">bolt</span>
       </div>
       <div>
-        <h2 class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
+        <h2 id="proModalTitle" class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
         <p class="text-xs text-umber mt-1">Zero booking fees, scout analytics &amp; priority perks</p>
       </div>
       <ul class="text-left text-xs space-y-2.5 bg-parchment p-4 rounded-xl warm-border text-espresso">
@@ -780,16 +777,16 @@
       </button>
       <button data-action="close-modal" data-target="modal-pro" class="text-xs text-umber hover:text-espresso">Maybe later</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TRUST & SAFETY ARCHITECTURE -->
-  <div id="modal-safety" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" data-modal-backdrop="modal-safety">
+  <dialog id="modal-safety" aria-labelledby="safetyModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between warm-border-b pb-3">
-        <h2 class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
-          <span class="material-symbols-outlined text-sage">verified_user</span> Trust &amp; Safety Model
+        <h2 id="safetyModalTitle" class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
+          <span class="material-symbols-outlined text-sage" aria-hidden="true">verified_user</span> Trust &amp; Safety Model
         </h2>
-        <button data-action="close-modal" data-target="modal-safety" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" data-action="close-modal" data-target="modal-safety" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-2.5 text-xs text-espresso leading-relaxed">
         <div class="p-3 rounded-xl bg-parchment warm-border">
@@ -807,7 +804,7 @@
       </div>
       <button data-action="close-modal" data-target="modal-safety" class="w-full py-2.5 rounded-xl bg-espresso text-ivory font-bold text-xs">Got It</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
