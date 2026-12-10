@@ -4,41 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>ESC — Chennai Pulse &amp; Grassroots Arena</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="styles/tailwind.css" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
-  <script>
-    tailwind.config = {
-      theme: {
-        extend: {
-          colors: {
-            parchment: '#FAF5EA',
-            sand: '#F2EAD9',
-            sandDeep: '#E8DEC8',
-            ivory: '#FFFDF8',
-            espresso: '#261E16',
-            umber: '#6B5E50',
-            ochre: '#DFA436',
-            ochreDark: '#C58A21',
-            ochreSoft: '#F4E3BD',
-            sage: '#2B7A4B',
-            sageSoft: '#E3F0E6',
-            crimson: '#D63B47',
-            plum: '#7348C9',
-            plumSoft: '#EFE7FA',
-            slateBlue: '#2D6DA3'
-          },
-          fontFamily: {
-            serif: ['Fraunces', 'Georgia', 'serif'],
-            sans: ['Plus Jakarta Sans', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace']
-          }
-        }
-      }
-    };
-  </script>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -307,7 +277,8 @@
 
           <!-- Natural-Language Search -->
           <div class="relative">
-            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-umber text-[20px]">search</span>
+            <label for="pulseSearch" class="sr-only">Search Chennai drops</label>
+            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-umber text-[20px]" aria-hidden="true">search</span>
             <input id="pulseSearch" type="text" oninput="onPulseSearchInput()" placeholder='Try "football", "queer", "skate", "Adyar", or "free"...'
               class="w-full pl-11 pr-4 py-3 rounded-2xl bg-ivory warm-border text-sm text-espresso placeholder-umber/70 focus:outline-none focus:border-ochre transition shadow-sm" />
           </div>
@@ -443,6 +414,7 @@
             <div class="p-4 bg-ivory">
               <div id="liveChatFeed" role="log" aria-live="polite" aria-relevant="additions" class="space-y-1.5 max-h-28 overflow-y-auto mb-3 text-xs"></div>
               <div class="flex gap-2">
+                <label for="liveChatInput" class="sr-only">Live match chat message</label>
                 <input id="liveChatInput" type="text" placeholder="Drop a live reaction or scout note..."
                   onkeydown="if(event.key==='Enter') sendLiveChat()"
                   class="flex-1 px-3.5 py-2 rounded-xl bg-parchment warm-border text-xs text-espresso placeholder-umber/70 focus:outline-none focus:border-ochre" />
@@ -572,6 +544,7 @@
                 <button onclick="insertIcebreaker()" title="Smart Icebreaker" class="w-10 h-10 rounded-xl bg-plumSoft hover:bg-plum text-plum hover:text-white flex items-center justify-center transition shrink-0">
                   <span class="material-symbols-outlined text-[18px]">auto_awesome</span>
                 </button>
+                <label for="chatMessageInput" class="sr-only">Chat message</label>
                 <input id="chatMessageInput" type="text" placeholder="Message..." onkeydown="if(event.key==='Enter') sendThreadMessage()"
                   class="flex-1 px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso placeholder-umber/70 focus:outline-none focus:border-ochre" />
                 <button onclick="sendThreadMessage()" class="px-4 h-10 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shrink-0">
@@ -640,11 +613,11 @@
                 <h3 class="font-serif font-bold text-base text-espresso">Edit Chennai Passport &amp; Safe-Graph Preferences</h3>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
                   <div>
-                    <label class="text-xs font-semibold text-umber block mb-1">Display Name</label>
+                    <label for="editName" class="text-xs font-semibold text-umber block mb-1">Display Name</label>
                     <input id="editName" type="text" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso focus:outline-none focus:border-ochre" />
                   </div>
                   <div>
-                    <label class="text-xs font-semibold text-umber block mb-1">Neighborhood / Campus</label>
+                    <label for="editArea" class="text-xs font-semibold text-umber block mb-1">Neighborhood / Campus</label>
                     <select id="editArea" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso focus:outline-none focus:border-ochre">
                       <option>Adyar · IIT Madras</option>
                       <option>Nungambakkam · Loyola</option>
@@ -657,7 +630,7 @@
                     </select>
                   </div>
                   <div>
-                    <label class="text-xs font-semibold text-umber block mb-1">I Identify As (For Spark Safe-Graph)</label>
+                    <label for="editGender" class="text-xs font-semibold text-umber block mb-1">I Identify As (For Spark Safe-Graph)</label>
                     <select id="editGender" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso focus:outline-none focus:border-ochre">
                       <option value="Man">Man</option>
                       <option value="Woman">Woman</option>
@@ -665,7 +638,7 @@
                     </select>
                   </div>
                   <div>
-                    <label class="text-xs font-semibold text-umber block mb-1">Spark Orientation Preference</label>
+                    <label for="editOrientation" class="text-xs font-semibold text-umber block mb-1">Spark Orientation Preference</label>
                     <select id="editOrientation" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso focus:outline-none focus:border-ochre">
                       <option value="All">Open / Bi / Pan</option>
                       <option value="Straight">Straight</option>
@@ -676,10 +649,10 @@
                   </div>
                 </div>
 
-                <div>
-                  <label class="text-xs font-semibold text-umber block mb-1.5">Community &amp; Vibe Tags</label>
+                <fieldset>
+                  <legend class="text-xs font-semibold text-umber block mb-1.5">Community &amp; Vibe Tags</legend>
                   <div id="editIdentityChips" class="flex flex-wrap gap-2"></div>
-                </div>
+                </fieldset>
 
                 <div class="flex flex-wrap items-center justify-between gap-3 pt-2">
                   <button onclick="savePassport()" class="px-5 py-2.5 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shadow-sm">
@@ -705,6 +678,7 @@
                 <span id="aiModePill" class="text-[10px] font-mono font-bold px-2.5 py-1 rounded-full bg-sageSoft text-sage">INSTANT ENGINE</span>
               </div>
               <div class="flex flex-col sm:flex-row gap-2">
+                <label for="escGeminiKey" class="sr-only">Optional Gemini API key</label>
                 <input id="escGeminiKey" type="password" placeholder="AIza... (optional)"
                   class="flex-1 px-3.5 py-2 rounded-xl bg-parchment warm-border text-xs text-espresso focus:outline-none focus:border-ochre" />
                 <button onclick="testEscGeminiKey()" id="escTestKeyBtn" class="px-3.5 py-2 rounded-xl bg-sand warm-border text-xs font-bold text-espresso hover:border-ochre">Test Key</button>
@@ -810,12 +784,12 @@
       </div>
       <div class="space-y-3 text-sm">
         <div>
-          <label class="text-xs font-semibold text-umber block mb-1">Drop Title</label>
+          <label for="hostTitle" class="text-xs font-semibold text-umber block mb-1">Drop Title</label>
           <input id="hostTitle" type="text" placeholder="e.g., 5v5 Turf Football or Beginner Chess Blitz" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-espresso focus:outline-none focus:border-ochre" />
         </div>
         <div class="grid grid-cols-2 gap-3">
           <div>
-            <label class="text-xs font-semibold text-umber block mb-1">Category</label>
+            <label for="hostCategory" class="text-xs font-semibold text-umber block mb-1">Category</label>
             <select id="hostCategory" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-espresso">
               <option value="Sports">Sports &amp; Games</option>
               <option value="Hobbies">Hobbies &amp; Craft</option>
@@ -824,26 +798,26 @@
             </select>
           </div>
           <div>
-            <label class="text-xs font-semibold text-umber block mb-1">Public Venue / Area</label>
+            <label for="hostArea" class="text-xs font-semibold text-umber block mb-1">Public Venue / Area</label>
             <input id="hostArea" type="text" placeholder="e.g., Besant Nagar" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-espresso focus:outline-none focus:border-ochre" />
           </div>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div>
-            <label class="text-xs font-semibold text-umber block mb-1">When</label>
+            <label for="hostTime" class="text-xs font-semibold text-umber block mb-1">When</label>
             <input id="hostTime" type="text" value="Tonight, 7:00 PM" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-espresso text-xs" />
           </div>
           <div>
-            <label class="text-xs font-semibold text-umber block mb-1">Max Spots</label>
+            <label for="hostMax" class="text-xs font-semibold text-umber block mb-1">Max Spots</label>
             <input id="hostMax" type="number" value="10" min="2" max="50" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-espresso text-xs" />
           </div>
           <div>
-            <label class="text-xs font-semibold text-umber block mb-1">Entry Fee (₹)</label>
+            <label for="hostFee" class="text-xs font-semibold text-umber block mb-1">Entry Fee (₹)</label>
             <input id="hostFee" type="number" value="0" min="0" max="5000" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-espresso text-xs" />
           </div>
         </div>
         <div>
-          <label class="text-xs font-semibold text-umber block mb-1">Inclusivity / Skill Tag</label>
+          <label for="hostTag" class="text-xs font-semibold text-umber block mb-1">Inclusivity / Skill Tag</label>
           <select id="hostTag" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-espresso">
             <option>Beginners Welcome</option>
             <option>LGBTQ+ Friendly</option>
@@ -888,14 +862,14 @@
       <div id="tournModalDetails" class="p-3.5 rounded-xl bg-parchment warm-border text-xs space-y-1.5"></div>
       <div class="space-y-3">
         <div>
-          <label class="text-xs font-semibold text-umber block mb-1">Registration Type</label>
+          <label for="tournRegType" class="text-xs font-semibold text-umber block mb-1">Registration Type</label>
           <select id="tournRegType" class="w-full px-3 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso">
             <option value="squad">Register My Squad / Team</option>
             <option value="freeagent">Join as Solo Free Agent (Auto-Match Team)</option>
           </select>
         </div>
         <div>
-          <label class="text-xs font-semibold text-umber block mb-1">Team Name or Player Handle</label>
+          <label for="tournTeamInput" class="text-xs font-semibold text-umber block mb-1">Team Name or Player Handle</label>
           <input id="tournTeamInput" type="text" placeholder="e.g., Adyar Strikers or @aarav" class="w-full px-3.5 py-2.5 rounded-xl bg-parchment warm-border text-sm text-espresso" />
         </div>
       </div>
@@ -967,7 +941,9 @@
     const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian', 'Bisexual', 'Non-Binary', 'Women', 'Men', 'Introvert', 'Extrovert'];
 
     const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    const LEAFLET_CSS_INTEGRITY = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
     const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    const LEAFLET_JS_INTEGRITY = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
 
     let escApiKey = localStorage.getItem('esc_gemini_key') || '';
     let mapInstance = null;
@@ -1010,6 +986,8 @@
         const link = document.createElement('link');
         link.rel = 'stylesheet';
         link.href = LEAFLET_CSS_URL;
+        link.integrity = LEAFLET_CSS_INTEGRITY;
+        link.crossOrigin = 'anonymous';
         link.onload = () => {
           leafletCssLoaded = true;
           resolve();
@@ -1033,6 +1011,8 @@
         }
         const script = document.createElement('script');
         script.src = LEAFLET_JS_URL;
+        script.integrity = LEAFLET_JS_INTEGRITY;
+        script.crossOrigin = 'anonymous';
         script.async = true;
         script.onload = () => {
           if (window.L) {
@@ -1289,10 +1269,10 @@
       if (!escApiKey) return null;
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(escApiKey)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': escApiKey },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: prompt }] }],
               generationConfig: { maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: 'minimal' } }
@@ -1324,10 +1304,10 @@
       btn.disabled = true; btn.textContent = 'Testing...';
       try {
         const res = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(val)}`,
+          `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
           {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': val },
             body: JSON.stringify({
               contents: [{ role: 'user', parts: [{ text: 'Reply: OK' }] }],
               generationConfig: { maxOutputTokens: 16, thinkingConfig: { thinkingLevel: 'minimal' } }
@@ -2479,7 +2459,7 @@
       const chipsEl = document.getElementById('editIdentityChips');
       chipsEl.innerHTML = IDENTITY_TAGS.map(tag => {
         const active = u.identity.includes(tag);
-        return `<button onclick="toggleUserIdentity('${tag}')" data-identity-tag="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
+        return `<button type="button" aria-pressed="${active}" onclick="toggleUserIdentity('${tag}')" data-identity-tag="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
           active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
         }">${tag}</button>`;
       }).join('');
