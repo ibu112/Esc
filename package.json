@@ -1,0 +1,14 @@
+{
+  "name": "esc-chennai",
+  "version": "2.0.0",
+  "private": true,
+  "description": "ESC — Chennai Pulse & Grassroots Arena (precompiled Tailwind CSS build)",
+  "scripts": {
+    "build:css": "tailwindcss -i ./styles/input.css -o ./styles/tailwind.css --minify",
+    "verify:css": "node scripts/verify-css.js",
+    "test": "npm run verify:css"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
+  }
+}
