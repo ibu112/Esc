@@ -111,10 +111,12 @@ No installation, package manager, or build step is required.
 
 ### Rebuilding Tailwind CSS
 
-If you add or modify Tailwind utility classes in `index.html`, regenerate the static stylesheet with:
+If you add or modify Tailwind utility classes in `index.html` or `app.js`, regenerate and verify the static stylesheet before committing:
 
 ```bash
-npx tailwindcss@3 -i styles/input.css -o styles/tailwind.css --minify
+npm install
+npm run build:css
+npm run verify:css
 ```
 
 ---
@@ -144,8 +146,8 @@ All state is persisted client-side in `localStorage`:
 
 ## Tech Stack
 
-- **Core**: Vanilla HTML5, CSS3, and ES6+ JavaScript (single-file architecture in `index.html`)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) (pre-compiled static `styles/tailwind.css` via `tailwind.config.js`) + custom Madras sand/archival paper textures & inline SVG illustrations
+- **Core**: Vanilla HTML5, CSS3, and ES6+ JavaScript (`index.html`, `styles.css`, `app.js`) with a strict Content-Security-Policy and delegated DOM event listeners
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) v3.4 (pre-compiled static `styles/tailwind.css` via `tailwind.config.js` and `styles/input.css`) + custom Madras sand/archival paper textures & inline SVG illustrations
 - **Typography & Icons**: Google Fonts (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`) & Material Symbols Outlined
 - **Maps**: [Leaflet](https://leafletjs.com/) (`v1.9.4`, SRI-verified) with CARTO Voyager basemap tiles
 - **Optional AI**: Google Generative Language API (`gemini-3.5-flash-lite`)
