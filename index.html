@@ -105,6 +105,10 @@
       from { opacity: 0; transform: translateY(4px); }
       to { opacity: 1; transform: translateY(0); }
     }
+    @media (prefers-reduced-motion: reduce) {
+      .live-dot { animation: none; }
+      .tab-view.active { animation: none; }
+    }
 
     /* Warm Leaflet Map Overrides */
     .leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; background: #EFE7D6; }
@@ -264,10 +268,10 @@
 
             <!-- Drops / Map Toggle -->
             <div class="inline-flex p-1 rounded-xl bg-sand warm-border self-start shadow-sm">
-              <button onclick="setPulseMode('list')" id="btn-pulse-list" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-espresso text-ivory flex items-center gap-1.5">
+              <button onclick="setPulseMode('list')" id="btn-pulse-list" aria-pressed="true" class="px-3.5 py-1.5 rounded-lg text-xs font-bold transition bg-espresso text-ivory flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[15px]">grid_view</span> Drops
               </button>
-              <button onclick="setPulseMode('map')" id="btn-pulse-map" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-umber hover:text-espresso flex items-center gap-1.5">
+              <button onclick="setPulseMode('map')" id="btn-pulse-map" aria-pressed="false" class="px-3.5 py-1.5 rounded-lg text-xs font-semibold transition text-umber hover:text-espresso flex items-center gap-1.5">
                 <span class="material-symbols-outlined text-[15px]">map</span> Map
               </button>
             </div>
@@ -331,10 +335,10 @@
               <h1 class="font-serif text-3xl sm:text-4xl font-extrabold tracking-tight text-espresso leading-none">The Arena</h1>
             </div>
             <div class="flex gap-2">
-              <button onclick="selectLiveMatch(0)" id="match-pill-0" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-crimson text-white transition shadow-sm">
+              <button onclick="selectLiveMatch(0)" id="match-pill-0" aria-pressed="true" class="px-3.5 py-1.5 rounded-xl text-xs font-bold bg-crimson text-white transition shadow-sm">
                 ⚽ 5v5 Final
               </button>
-              <button onclick="selectLiveMatch(1)" id="match-pill-1" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ivory text-umber warm-border hover:text-espresso transition">
+              <button onclick="selectLiveMatch(1)" id="match-pill-1" aria-pressed="false" class="px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ivory text-umber warm-border hover:text-espresso transition">
                 ♟️ Rapid Chess
               </button>
             </div>
@@ -353,11 +357,16 @@
                   </span>
                   <span id="liveTournamentName" class="text-xs font-mono text-ochreSoft">Chennai Turf Cup · Final</span>
                 </div>
-                <div class="flex items-center gap-3 text-xs font-mono text-ochreSoft">
+                <div class="flex flex-wrap items-center gap-2.5 text-xs font-mono text-ochreSoft">
                   <span class="flex items-center gap-1"><span class="material-symbols-outlined text-[15px] text-ochre">visibility</span> <span id="liveViewers">248</span></span>
                   <span class="px-2 py-0.5 rounded bg-black/40 border border-white/10 text-ochre font-bold" id="liveClock">38:14</span>
+                  <button id="btn-arena-pause" type="button" onclick="toggleArenaLiveUpdates()" aria-pressed="false" class="px-2.5 py-1 rounded-md bg-white/10 hover:bg-white/20 border border-white/15 text-ivory text-[11px] font-mono font-bold flex items-center gap-1 transition">
+                    <span id="arenaPauseIcon" class="material-symbols-outlined text-[14px]" aria-hidden="true">pause</span>
+                    <span id="arenaPauseLabel">Pause Live Updates</span>
+                  </button>
                 </div>
               </div>
+              <div id="arenaLiveStatus" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></div>
 
               <div class="relative z-10 grid grid-cols-3 items-center gap-3 py-3">
                 <div class="text-center">
@@ -386,7 +395,7 @@
               </div>
 
               <div class="relative z-10 mt-4 p-3 rounded-xl bg-black/35 border border-white/10 flex items-center justify-between gap-3">
-                <p id="liveCommentary" class="text-xs text-ochreSoft truncate">⚡ 38' — Karthik (IITM) nutmegs defender on the right wing!</p>
+                <p id="liveCommentary" aria-live="off" class="text-xs text-ochreSoft truncate">⚡ 38' — Karthik (IITM) nutmegs defender on the right wing!</p>
                 <button onclick="cheerLiveMatch()" class="px-3 py-1 rounded-lg bg-ochre hover:bg-ochreDark text-espresso text-xs font-mono font-bold transition shrink-0">
                   👏 Cheer (<span id="liveCheers">84</span>)
                 </button>
@@ -404,7 +413,7 @@
 
             <!-- Spectator Chat -->
             <div class="p-4 bg-ivory">
-              <div id="liveChatFeed" class="space-y-1.5 max-h-28 overflow-y-auto mb-3 text-xs"></div>
+              <div id="liveChatFeed" role="log" aria-live="polite" aria-relevant="additions" class="space-y-1.5 max-h-28 overflow-y-auto mb-3 text-xs"></div>
               <div class="flex gap-2">
                 <input id="liveChatInput" type="text" placeholder="Drop a live reaction or scout note..."
                   onkeydown="if(event.key==='Enter') sendLiveChat()"
@@ -529,7 +538,7 @@
                 <a id="chatPinnedDirections" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-bold text-ochreDark underline shrink-0">Directions →</a>
               </div>
 
-              <div id="chatMessagesBox" class="flex-1 p-4 overflow-y-auto space-y-3 bg-parchment/45"></div>
+              <div id="chatMessagesBox" role="log" aria-live="polite" aria-relevant="additions" class="flex-1 p-4 overflow-y-auto space-y-3 bg-parchment/45"></div>
 
               <div class="p-3 warm-border-t bg-ivory flex items-center gap-2">
                 <button onclick="insertIcebreaker()" title="Smart Icebreaker" class="w-10 h-10 rounded-xl bg-plumSoft hover:bg-plum text-plum hover:text-white flex items-center justify-center transition shrink-0">
@@ -674,7 +683,7 @@
                 <button onclick="saveEscGeminiKey()" class="px-4 py-2 rounded-xl bg-espresso text-ivory text-xs font-bold hover:bg-ochreDark hover:text-espresso transition">Save Key</button>
                 <button onclick="clearEscGeminiKey()" class="px-3 py-2 rounded-xl text-xs font-semibold text-umber hover:text-crimson">Clear</button>
               </div>
-              <p id="escKeyStatus" class="hidden text-xs font-mono"></p>
+              <p id="escKeyStatus" role="status" aria-live="polite" class="hidden text-xs font-mono"></p>
             </div>
           </div>
         </section>
@@ -714,7 +723,7 @@
           <button onclick="runConcierge('queer')" class="px-2.5 py-1.5 rounded-lg bg-parchment warm-border text-[11px] font-semibold text-espresso hover:border-plum transition">🏳️‍🌈 Safe hangout</button>
           <button onclick="runConcierge('coffee')" class="px-2.5 py-1.5 rounded-lg bg-parchment warm-border text-[11px] font-semibold text-espresso hover:border-ochre transition">☕ Chill coffee</button>
         </div>
-        <div id="conciergeResult" class="hidden p-3 rounded-xl bg-parchment warm-border text-xs text-espresso space-y-1.5 leading-relaxed"></div>
+        <div id="conciergeResult" role="status" aria-live="polite" aria-atomic="true" class="hidden p-3 rounded-xl bg-parchment warm-border text-xs text-espresso space-y-1.5 leading-relaxed"></div>
       </div>
 
       <!-- Next Up Ticket (With Marina Lighthouse Watermark!) -->
@@ -919,7 +928,7 @@
   </div>
 
   <!-- TOAST CONTAINER -->
-  <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
+  <div id="toastContainer" role="status" aria-live="polite" aria-atomic="true" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
 
   <script>
     // =========================================================================
@@ -932,6 +941,7 @@
     let escApiKey = localStorage.getItem('esc_gemini_key') || '';
     let mapInstance = null;
     let mapLayer = null;
+    let arenaUpdatesPaused = false;
 
     function escapeHTML(str) {
       return String(str ?? '')
@@ -939,11 +949,61 @@
         .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
     }
 
+    // =========================================================================
+    // SHARED ARIA STATE & LIVE REGION HELPERS
+    // =========================================================================
+    function setPressedState(el, pressed) {
+      if (!el) return;
+      el.setAttribute('aria-pressed', pressed ? 'true' : 'false');
+    }
+
+    function setCurrentNav(el, isCurrent) {
+      if (!el) return;
+      if (isCurrent) {
+        el.setAttribute('aria-current', 'page');
+      } else {
+        el.removeAttribute('aria-current');
+      }
+    }
+
+    function announceStatus(target, message, { isAlert = false, html = null, onRender = null } = {}) {
+      const el = typeof target === 'string' ? document.getElementById(target) : target;
+      if (!el) return;
+      const wasHidden = el.classList.contains('hidden');
+      const token = String((Number(el.dataset.announceToken) || 0) + 1);
+      el.dataset.announceToken = token;
+      el.setAttribute('role', isAlert ? 'alert' : 'status');
+      el.setAttribute('aria-live', isAlert ? 'assertive' : 'polite');
+      if (wasHidden) {
+        el.classList.remove('hidden');
+      }
+      el.textContent = '';
+
+      const applyContent = () => {
+        if (el.dataset.announceToken !== token) return;
+        if (html !== null) {
+          el.innerHTML = html;
+        } else {
+          el.textContent = message;
+        }
+        if (typeof onRender === 'function') onRender(el);
+      };
+
+      if (wasHidden) {
+        requestAnimationFrame(() => requestAnimationFrame(applyContent));
+      } else {
+        requestAnimationFrame(applyContent);
+      }
+    }
+
     function showToast(message, tone = 'sage') {
       const container = document.getElementById('toastContainer');
       const dotColors = { sage: 'bg-sage', ochre: 'bg-ochre', plum: 'bg-plum', crimson: 'bg-crimson' };
       const el = document.createElement('div');
       el.className = 'pointer-events-auto px-4 py-3 rounded-xl bg-espresso text-ivory text-xs font-semibold shadow-2xl flex items-center gap-2 transition-all border border-ochre/30';
+      if (tone === 'crimson') {
+        el.setAttribute('role', 'alert');
+      }
       el.innerHTML = `<span class="w-2 h-2 rounded-full ${dotColors[tone] || dotColors.sage}"></span><span>${escapeHTML(message)}</span>`;
       container.appendChild(el);
       setTimeout(() => {
@@ -992,8 +1052,15 @@
       const val = document.getElementById('escGeminiKey').value.trim();
       const st = document.getElementById('escKeyStatus');
       const btn = document.getElementById('escTestKeyBtn');
-      st.classList.remove('hidden');
-      if (!val) { st.className = 'text-xs font-mono text-crimson'; st.textContent = '✗ Paste a Google AI Studio key first.'; return; }
+      const setStatusTone = (toneClass) => {
+        st.classList.remove('text-sage', 'text-crimson');
+        st.classList.add(toneClass);
+      };
+      if (!val) {
+        setStatusTone('text-crimson');
+        announceStatus(st, '✗ Paste a Google AI Studio key first.', { isAlert: true });
+        return;
+      }
       btn.disabled = true; btn.textContent = 'Testing...';
       try {
         const res = await fetch(
@@ -1008,16 +1075,16 @@
           }
         );
         if (res.ok) {
-          st.className = 'text-xs font-mono text-sage';
-          st.textContent = `✓ Connected cleanly to ${GEMINI_MODEL}!`;
+          setStatusTone('text-sage');
+          announceStatus(st, `✓ Connected cleanly to ${GEMINI_MODEL}!`, { isAlert: false });
         } else {
           const e = await res.json().catch(() => ({}));
-          st.className = 'text-xs font-mono text-crimson';
-          st.textContent = `✗ HTTP ${res.status}: ${e.error?.message || 'Key rejected'}`;
+          setStatusTone('text-crimson');
+          announceStatus(st, `✗ HTTP ${res.status}: ${e.error?.message || 'Key rejected'}`, { isAlert: true });
         }
       } catch {
-        st.className = 'text-xs font-mono text-crimson';
-        st.textContent = '✗ Network error reaching Gemini API.';
+        setStatusTone('text-crimson');
+        announceStatus(st, '✗ Network error reaching Gemini API.', { isAlert: true });
       } finally {
         btn.disabled = false; btn.textContent = 'Test Key';
       }
@@ -1034,7 +1101,11 @@
       escApiKey = '';
       localStorage.removeItem('esc_gemini_key');
       document.getElementById('escGeminiKey').value = '';
-      document.getElementById('escKeyStatus').classList.add('hidden');
+      const st = document.getElementById('escKeyStatus');
+      st.classList.add('hidden');
+      st.textContent = '';
+      st.setAttribute('role', 'status');
+      st.setAttribute('aria-live', 'polite');
       updateAiPill();
       showToast('Using offline Instant Engine', 'ochre');
     }
@@ -1211,12 +1282,14 @@
         btn.className = `nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-sm font-semibold transition-all ${
           active ? 'bg-ochreSoft/85 text-espresso warm-border border-ochre/40 shadow-sm' : 'text-umber hover:text-espresso hover:bg-ivory/70'
         }`;
+        setCurrentNav(btn, active);
       });
       document.querySelectorAll('.mob-nav').forEach(btn => {
         const active = btn.dataset.nav === tab;
         btn.className = `mob-nav flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold relative ${
           active ? 'text-ochreDark font-bold' : 'text-umber'
         }`;
+        setCurrentNav(btn, active);
       });
 
       window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -1231,12 +1304,16 @@
     // =========================================================================
     function renderPulseFilters() {
       const cats = ['All', 'Sports', 'Hobbies', 'LGBTQ+ Safe', 'Women-Only', 'Free'];
-      document.getElementById('pulseFilters').innerHTML = cats.map(c => {
+      const container = document.getElementById('pulseFilters');
+      container.innerHTML = cats.map(c => {
         const active = state.pulseFilter === c;
-        return `<button onclick="setPulseFilter('${c}')" class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
+        return `<button onclick="setPulseFilter('${c}')" data-pulse-filter="${escapeHTML(c)}" class="px-4 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition ${
           active ? 'bg-ochre text-espresso font-bold shadow-sm' : 'bg-ivory warm-border text-umber hover:text-espresso hover:border-ochre'
         }">${c}</button>`;
       }).join('');
+      container.querySelectorAll('button[data-pulse-filter]').forEach(btn => {
+        setPressedState(btn, btn.dataset.pulseFilter === state.pulseFilter);
+      });
     }
 
     function setPulseFilter(cat) {
@@ -1249,10 +1326,14 @@
     function setPulseMode(mode) {
       state.pulseMode = mode;
       const isList = mode === 'list';
+      const listBtn = document.getElementById('btn-pulse-list');
+      const mapBtn = document.getElementById('btn-pulse-map');
       document.getElementById('pulseListContainer').classList.toggle('hidden', !isList);
       document.getElementById('pulseMapContainer').classList.toggle('hidden', isList);
-      document.getElementById('btn-pulse-list').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
-      document.getElementById('btn-pulse-map').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+      listBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+      mapBtn.className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+      setPressedState(listBtn, isList);
+      setPressedState(mapBtn, !isList);
       if (!isList) {
         initLeafletMap();
         renderMapPins();
@@ -1479,13 +1560,43 @@
     // =========================================================================
     // TAB 2: ARENA (LIVE TELECAST, TOURNAMENTS, TEAMS & TALENT)
     // =========================================================================
+    function updateArenaPauseButton() {
+      const btn = document.getElementById('btn-arena-pause');
+      const icon = document.getElementById('arenaPauseIcon');
+      const label = document.getElementById('arenaPauseLabel');
+      if (!btn) return;
+      setPressedState(btn, arenaUpdatesPaused);
+      if (icon) icon.textContent = arenaUpdatesPaused ? 'play_arrow' : 'pause';
+      if (label) label.textContent = arenaUpdatesPaused ? 'Resume Live Updates' : 'Pause Live Updates';
+    }
+
+    function toggleArenaLiveUpdates() {
+      arenaUpdatesPaused = !arenaUpdatesPaused;
+      updateArenaPauseButton();
+      announceStatus(
+        'arenaLiveStatus',
+        arenaUpdatesPaused ? 'Arena live updates paused.' : 'Arena live updates resumed.'
+      );
+    }
+
+    function createLiveChatItem(c) {
+      const row = document.createElement('div');
+      row.className = 'flex gap-2';
+      row.innerHTML = `
+        <span class="font-mono font-bold text-ochreDark shrink-0">@${escapeHTML(c.user)}:</span>
+        <span class="text-espresso">${escapeHTML(c.text)}</span>`;
+      return row;
+    }
+
     function selectLiveMatch(idx) {
       state.activeLiveIdx = idx;
       [0, 1].forEach(i => {
         const pill = document.getElementById(`match-pill-${i}`);
-        pill.className = i === idx
+        const active = i === idx;
+        pill.className = active
           ? 'px-3.5 py-1.5 rounded-xl text-xs font-bold bg-crimson text-white transition shadow-sm'
           : 'px-3.5 py-1.5 rounded-xl text-xs font-semibold bg-ivory text-umber warm-border hover:text-espresso transition';
+        setPressedState(pill, active);
       });
       renderLiveTheater();
     }
@@ -1509,11 +1620,7 @@
       document.getElementById('liveCommentary').textContent = m.commentary[commentaryIndex % m.commentary.length];
 
       const chatBox = document.getElementById('liveChatFeed');
-      chatBox.innerHTML = m.chat.map(c => `
-        <div class="flex gap-2">
-          <span class="font-mono font-bold text-ochreDark shrink-0">@${escapeHTML(c.user)}:</span>
-          <span class="text-espresso">${escapeHTML(c.text)}</span>
-        </div>`).join('');
+      chatBox.replaceChildren(...m.chat.map(createLiveChatItem));
       chatBox.scrollTop = chatBox.scrollHeight;
     }
 
@@ -1532,9 +1639,12 @@
       const input = document.getElementById('liveChatInput');
       const text = input.value.trim();
       if (!text) return;
-      LIVE_MATCHES[state.activeLiveIdx].chat.push({ user: state.user.name.toLowerCase(), text });
+      const newMsg = { user: state.user.name.toLowerCase(), text };
+      LIVE_MATCHES[state.activeLiveIdx].chat.push(newMsg);
       input.value = '';
-      renderLiveTheater();
+      const chatBox = document.getElementById('liveChatFeed');
+      chatBox.appendChild(createLiveChatItem(newMsg));
+      chatBox.scrollTop = chatBox.scrollHeight;
     }
 
     function endorseTalent(talentId) {
@@ -1659,15 +1769,20 @@
         btn.className = `cmode-btn px-4 py-1.5 rounded-lg text-xs font-bold transition ${
           active ? 'bg-espresso text-ivory shadow-sm' : 'text-umber hover:text-espresso'
         }`;
+        setPressedState(btn, active);
       });
 
       const filterTags = ['All', 'LGBTQ+ Friendly', 'Queer', 'Women', 'Men', 'Non-Binary', 'Introvert', 'Extrovert'];
-      document.getElementById('identityFilterBar').innerHTML = filterTags.map(tag => {
+      const filterBar = document.getElementById('identityFilterBar');
+      filterBar.innerHTML = filterTags.map(tag => {
         const active = state.connectIdentityFilter === tag;
-        return `<button onclick="setConnectIdentityFilter('${tag}')" class="px-3 py-1 rounded-full text-[11px] font-semibold transition ${
+        return `<button onclick="setConnectIdentityFilter('${tag}')" data-identity-filter="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-[11px] font-semibold transition ${
           active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
         }">${tag}</button>`;
       }).join('');
+      filterBar.querySelectorAll('button[data-identity-filter]').forEach(btn => {
+        setPressedState(btn, btn.dataset.identityFilter === state.connectIdentityFilter);
+      });
 
       const myTargets = userInterestedGenders();
       const myGender = state.user.gender || 'Man';
@@ -1803,6 +1918,7 @@
         btn.className = `htab-btn px-4 py-1.5 rounded-lg text-xs font-bold transition ${
           active ? 'bg-espresso text-ivory shadow-sm' : 'text-umber hover:text-espresso'
         }`;
+        setPressedState(btn, active);
       });
       renderHub();
     }
@@ -1823,7 +1939,7 @@
         const active = th.id === state.activeChatId;
         const last = th.messages[th.messages.length - 1];
         return `
-          <button onclick="selectChatThread('${th.id}')" class="w-full text-left p-3 rounded-xl transition flex items-center gap-3 ${
+          <button onclick="selectChatThread('${th.id}')" data-thread-id="${escapeHTML(th.id)}" class="w-full text-left p-3 rounded-xl transition flex items-center gap-3 ${
             active ? 'bg-ochreSoft/70 warm-border border-ochre/50' : 'hover:bg-parchment'
           }">
             <div class="w-10 h-10 rounded-xl bg-sandDeep flex items-center justify-center font-serif font-bold text-sm text-espresso shrink-0">
@@ -1838,6 +1954,9 @@
             </div>
           </button>`;
       }).join('');
+      container.querySelectorAll('button[data-thread-id]').forEach(btn => {
+        setPressedState(btn, btn.dataset.threadId === state.activeChatId);
+      });
     }
 
     function selectChatThread(id) {
@@ -1845,6 +1964,20 @@
       saveState();
       renderChatThreads();
       renderActiveChat();
+    }
+
+    function createChatMessageItem(m) {
+      const wrap = document.createElement('div');
+      wrap.className = `flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}`;
+      wrap.innerHTML = `
+        <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
+          m.from === 'me' ? 'bg-espresso text-ivory rounded-br-sm' : 'bg-ivory warm-border text-espresso rounded-bl-sm'
+        }">
+          ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreDark mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
+          <p>${escapeHTML(m.text)}</p>
+          <p class="text-[9px] mt-1 ${m.from === 'me' ? 'text-ivory/60' : 'text-umber'}">${escapeHTML(m.time)}</p>
+        </div>`;
+      return wrap;
     }
 
     function renderActiveChat() {
@@ -1863,16 +1996,7 @@
       }
 
       const box = document.getElementById('chatMessagesBox');
-      box.innerHTML = th.messages.map(m => `
-        <div class="flex ${m.from === 'me' ? 'justify-end' : 'justify-start'}">
-          <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
-            m.from === 'me' ? 'bg-espresso text-ivory rounded-br-sm' : 'bg-ivory warm-border text-espresso rounded-bl-sm'
-          }">
-            ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreDark mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
-            <p>${escapeHTML(m.text)}</p>
-            <p class="text-[9px] mt-1 ${m.from === 'me' ? 'text-ivory/60' : 'text-umber'}">${escapeHTML(m.time)}</p>
-          </div>
-        </div>`).join('');
+      box.replaceChildren(...th.messages.map(createChatMessageItem));
       box.scrollTop = box.scrollHeight;
     }
 
@@ -1883,11 +2007,14 @@
       if (!text || !th) return;
 
       const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-      th.messages.push({ from: 'me', text, time: now });
+      const userMsg = { from: 'me', text, time: now };
+      th.messages.push(userMsg);
       input.value = '';
       saveState();
       renderChatThreads();
-      renderActiveChat();
+      const box = document.getElementById('chatMessagesBox');
+      box.appendChild(createChatMessageItem(userMsg));
+      box.scrollTop = box.scrollHeight;
 
       const aiReply = await callGeminiOptional(
         `You are ${th.name} chatting casually in Chennai on ESC about "${th.pinnedPlan || 'a meetup'}". Reply warmly in 1 short sentence to: "${text}"`,
@@ -1899,14 +2026,19 @@
           `Count me in! Let's redeem that Brew Room filter coffee perk after.`,
           `Perfect — see you there! Protecting my 98% Show-Up Score 😄`
         ];
-        th.messages.push({
+        const replyMsg = {
           from: 'them',
           text: aiReply || fallbacks[Math.floor(Math.random() * fallbacks.length)],
           time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-        });
+        };
+        th.messages.push(replyMsg);
         saveState();
         renderChatThreads();
-        renderActiveChat();
+        if (state.activeChatId === th.id) {
+          const activeBox = document.getElementById('chatMessagesBox');
+          activeBox.appendChild(createChatMessageItem(replyMsg));
+          activeBox.scrollTop = activeBox.scrollHeight;
+        }
       }, aiReply ? 250 : 850);
     }
 
@@ -2008,12 +2140,16 @@
       document.getElementById('escGeminiKey').value = escApiKey;
       updateAiPill();
 
-      document.getElementById('editIdentityChips').innerHTML = IDENTITY_TAGS.map(tag => {
+      const chipsEl = document.getElementById('editIdentityChips');
+      chipsEl.innerHTML = IDENTITY_TAGS.map(tag => {
         const active = u.identity.includes(tag);
-        return `<button onclick="toggleUserIdentity('${tag}')" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
+        return `<button onclick="toggleUserIdentity('${tag}')" data-identity-tag="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
           active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
         }">${tag}</button>`;
       }).join('');
+      chipsEl.querySelectorAll('button[data-identity-tag]').forEach(btn => {
+        setPressedState(btn, u.identity.includes(btn.dataset.identityTag));
+      });
     }
 
     function toggleUserIdentity(tag) {
@@ -2047,15 +2183,20 @@
 
     async function runConcierge(mood) {
       const box = document.getElementById('conciergeResult');
-      box.classList.remove('hidden');
       const recommendations = {
         football: { text: '⚽ Best drop tonight: 5v5 Floodlit Turf Football at T. Nagar (7:30 PM, ₹150) — 3 spots left!', action: () => { switchTab('pulse'); setPulseFilter('Sports'); } },
         queer: { text: '🏳️‍🌈 Safe pick: Queer Book & Filter Coffee Circle at Amethyst (Free) + verified Queer profiles in Connect.', action: () => { switchTab('pulse'); setPulseFilter('LGBTQ+ Safe'); } },
         coffee: { text: '☕ Chill plan: Claim 25% off at The Brew Room & join Madras Rapid Chess at Mylapore.', action: () => { switchTab('hub'); setHubSubTab('perks'); } }
       };
       const pick = recommendations[mood];
-      box.innerHTML = `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" class="text-ochreDark font-mono text-[11px] font-bold underline">Jump there →</button>`;
-      document.getElementById('conciergeGoBtn').onclick = pick.action;
+      if (!pick) return;
+      announceStatus(box, pick.text, {
+        html: `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" class="text-ochreDark font-mono text-[11px] font-bold underline">Jump there →</button>`,
+        onRender: () => {
+          const goBtn = document.getElementById('conciergeGoBtn');
+          if (goBtn) goBtn.onclick = pick.action;
+        }
+      });
     }
 
     function renderSidebarTicket() {
@@ -2079,6 +2220,7 @@
     // LIVE MATCH TICKER LOOP
     // =========================================================================
     setInterval(() => {
+      if (arenaUpdatesPaused) return;
       LIVE_MATCHES.forEach(m => {
         m.seconds += 1;
         if (m.seconds >= 60) { m.seconds = 0; m.minutes += 1; }
@@ -2100,11 +2242,13 @@
     // =========================================================================
     function renderAll() {
       renderPulseFilters();
+      setPulseMode(state.pulseMode);
       renderEvents();
-      renderLiveTheater();
+      selectLiveMatch(state.activeLiveIdx);
+      updateArenaPauseButton();
       renderArenaLists();
       renderConnect();
-      renderHub();
+      setHubSubTab(state.hubSubTab);
       renderSidebarTicket();
       updateBadges();
       switchTab('pulse');
