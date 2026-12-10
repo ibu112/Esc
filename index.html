@@ -11,7 +11,10 @@
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
   <!-- Leaflet Interactive Map (Free, Zero API Key) -->
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -118,11 +121,31 @@
     .leaflet-popup-tip { background: #FFFDF8; }
     .esc-pin {
       display: flex; align-items: center; justify-content: center;
-      width: 34px; height: 34px; border-radius: 9999px; font-size: 16px;
+      width: 34px; height: 34px; min-width: 34px; min-height: 34px;
+      border-radius: 9999px; font-size: 16px;
       border: 2.5px solid #FFFDF8; box-shadow: 0 4px 12px rgba(38, 30, 22, 0.32);
       transition: transform 0.16s ease;
     }
     .esc-pin:hover { transform: scale(1.15); }
+    .esc-cluster {
+      display: flex; align-items: center; justify-content: center;
+      width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+      border-radius: 9999px;
+      background: #261E16;
+      color: #FFFDF8;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 700;
+      border: 2.5px solid #DFA436;
+      box-shadow: 0 4px 14px rgba(38, 30, 22, 0.36);
+      transition: transform 0.16s ease;
+    }
+    .esc-cluster:hover { transform: scale(1.1); }
+    .leaflet-marker-icon:focus-visible {
+      outline: 3px solid #DFA436;
+      outline-offset: 2px;
+      border-radius: 9999px;
+    }
   </style>
 </head>
 <body class="min-h-screen bg-parchment text-espresso selection:bg-ochreSoft selection:text-espresso">
@@ -932,6 +955,7 @@
     let escApiKey = localStorage.getItem('esc_gemini_key') || '';
     let mapInstance = null;
     let mapLayer = null;
+    let eventMarkersById = {};
 
     function escapeHTML(str) {
       return String(str ?? '')
@@ -1267,42 +1291,103 @@
           attribution: '&copy; OpenStreetMap &amp; CARTO',
           maxZoom: 18
         }).addTo(mapInstance);
-        mapLayer = L.layerGroup().addTo(mapInstance);
+        if (typeof L.markerClusterGroup === 'function') {
+          mapLayer = L.markerClusterGroup({
+            maxClusterRadius: 40,
+            spiderfyOnMaxZoom: true,
+            spiderfyDistanceMultiplier: 1.4,
+            showCoverageOnHover: false,
+            iconCreateFunction: cluster => {
+              const count = cluster.getChildCount();
+              const label = `${count} map pins in this area`;
+              cluster.options.title = label;
+              const icon = L.divIcon({
+                className: '',
+                html: `<div class="esc-cluster"><span aria-hidden="true">${count}</span></div>`,
+                iconSize: [36, 36]
+              });
+              const baseCreateIcon = icon.createIcon.bind(icon);
+              icon.createIcon = oldIcon => {
+                const el = baseCreateIcon(oldIcon);
+                el.setAttribute('aria-label', label);
+                el.setAttribute('title', label);
+                return el;
+              };
+              return icon;
+            }
+          }).addTo(mapInstance);
+        } else {
+          mapLayer = L.layerGroup().addTo(mapInstance);
+        }
       }
       setTimeout(() => mapInstance.invalidateSize(), 80);
+    }
+
+    function createAccessiblePinMarker({ lat, lng, bg, emoji, label, popupHtml }) {
+      const icon = L.divIcon({
+        className: '',
+        html: `<div class="esc-pin" style="background:${bg}"><span aria-hidden="true">${emoji}</span></div>`,
+        iconSize: [34, 34]
+      });
+      const baseCreateIcon = icon.createIcon.bind(icon);
+      icon.createIcon = oldIcon => {
+        const el = baseCreateIcon(oldIcon);
+        el.setAttribute('aria-label', label);
+        return el;
+      };
+      return L.marker([lat, lng], {
+        icon,
+        title: label,
+        alt: label
+      }).addTo(mapLayer).bindPopup(popupHtml);
     }
 
     function renderLeafletMarkers() {
       if (!mapLayer || !window.L) return;
       mapLayer.clearLayers();
+      eventMarkersById = {};
 
       getFilteredEvents().forEach(ev => {
         const bg = ev.category === 'LGBTQ+ Safe' ? '#7348C9' : ev.category === 'Sports' ? '#2B7A4B' : '#DFA436';
         const emoji = ev.category === 'LGBTQ+ Safe' ? '🏳️‍🌈' : ev.category === 'Sports' ? '⚽' : '♟️';
-        const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:${bg}">${emoji}</div>`, iconSize: [34, 34] });
-        L.marker([ev.lat, ev.lng], { icon }).addTo(mapLayer).bindPopup(
-          `<div style="min-width:170px">
+        const label = `${ev.title}, ${ev.area}`;
+        const marker = createAccessiblePinMarker({
+          lat: ev.lat,
+          lng: ev.lng,
+          bg,
+          emoji,
+          label,
+          popupHtml: `<div style="min-width:170px">
             <b style="font-size:13px">${escapeHTML(ev.title)}</b><br/>
             <span style="color:#6B5E50;font-size:11px">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span><br/>
             <button onclick="toggleJoinEvent('${ev.id}')" style="margin-top:7px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">${ev.userJoined ? '✓ Joined' : 'Join Drop'}</button>
           </div>`
-        );
+        });
+        eventMarkersById[ev.id] = marker;
       });
 
       state.tournaments.forEach(t => {
-        const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#D63B47">🏆</div>`, iconSize: [34, 34] });
-        L.marker([t.lat, t.lng], { icon }).addTo(mapLayer).bindPopup(
-          `<b>🏆 ${escapeHTML(t.name)}</b><br/><span style="color:#6B5E50;font-size:11px">Prize: ${escapeHTML(t.prize)}</span><br/>
+        createAccessiblePinMarker({
+          lat: t.lat,
+          lng: t.lng,
+          bg: '#D63B47',
+          emoji: '🏆',
+          label: `${t.name}, ${t.venue}`,
+          popupHtml: `<b>🏆 ${escapeHTML(t.name)}</b><br/><span style="color:#6B5E50;font-size:11px">Prize: ${escapeHTML(t.prize)}</span><br/>
            <button onclick="switchTab('arena')" style="margin-top:6px;background:#261E16;color:#FFFDF8;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Open Arena →</button>`
-        );
+        });
       });
 
       state.perks.forEach(p => {
-        const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#C58A21">🎁</div>`, iconSize: [34, 34] });
-        L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(
-          `<b>${escapeHTML(p.brand)}</b><br/><span style="color:#C58A21;font-weight:700;font-size:11px">${escapeHTML(p.deal)}</span><br/>
+        createAccessiblePinMarker({
+          lat: p.lat,
+          lng: p.lng,
+          bg: '#C58A21',
+          emoji: '🎁',
+          label: `${p.brand} perk, ${p.area}`,
+          popupHtml: `<b>${escapeHTML(p.brand)}</b><br/><span style="color:#C58A21;font-weight:700;font-size:11px">${escapeHTML(p.deal)}</span><br/>
            <button onclick="claimPerk('${p.id}')" style="margin-top:6px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Claim Perk</button>`
-        );
+        });
       });
     }
 
@@ -1401,7 +1486,13 @@
       const ev = state.events.find(e => e.id === id);
       if (!ev) return;
       document.getElementById('mapFocusLabel').textContent = `${ev.title} · ${ev.area}`;
-      if (mapInstance) mapInstance.flyTo([ev.lat, ev.lng], 14, { duration: 0.7 });
+      const marker = eventMarkersById[id];
+      if (mapLayer && typeof mapLayer.zoomToShowLayer === 'function' && marker) {
+        mapLayer.zoomToShowLayer(marker, () => marker.openPopup());
+      } else if (mapInstance) {
+        mapInstance.flyTo([ev.lat, ev.lng], 14, { duration: 0.7 });
+        if (marker) marker.openPopup();
+      }
     }
 
     function toggleJoinEvent(id) {
