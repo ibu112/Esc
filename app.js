@@ -7,7 +7,80 @@ const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian',
 
 let escApiKey = localStorage.getItem('esc_gemini_key') || '';
 let mapInstance = null;
-let mapLayer = null;
+let staticMapLayer = null;
+let eventMapLayer = null;
+let staticMapLayerPopulated = false;
+let activeTab = 'pulse';
+let pulseSearchTimer = null;
+const PULSE_SEARCH_DEBOUNCE_MS = 140;
+const dirtyViews = {
+  'pulse-list': true,
+  'pulse-map': true,
+  'arena': true,
+  'connect': true,
+  'hub-chats': true,
+  'hub-perks': true,
+  'hub-passport': true
+};
+
+function markViewsDirty(...views) {
+  views.forEach(v => {
+    if (Object.prototype.hasOwnProperty.call(dirtyViews, v)) {
+      dirtyViews[v] = true;
+    }
+  });
+}
+
+function markAllViewsDirty() {
+  Object.keys(dirtyViews).forEach(k => { dirtyViews[k] = true; });
+}
+
+function isViewVisible(view) {
+  if (view === 'pulse-list') return activeTab === 'pulse' && state.pulseMode === 'list';
+  if (view === 'pulse-map') return activeTab === 'pulse' && state.pulseMode === 'map';
+  if (view === 'arena') return activeTab === 'arena';
+  if (view === 'connect') return activeTab === 'connect';
+  if (view === 'hub-chats') return activeTab === 'hub' && state.hubSubTab === 'chats';
+  if (view === 'hub-perks') return activeTab === 'hub' && state.hubSubTab === 'perks';
+  if (view === 'hub-passport') return activeTab === 'hub' && state.hubSubTab === 'passport';
+  return false;
+}
+
+function renderViewIfDirty(view) {
+  if (!dirtyViews[view] || !isViewVisible(view)) return;
+  if (view === 'pulse-list') {
+    renderEvents(getFilteredEvents());
+    dirtyViews['pulse-list'] = false;
+  } else if (view === 'pulse-map') {
+    initLeafletMap();
+    const filtered = getFilteredEvents();
+    renderMapPins(filtered);
+    renderLeafletMarkers(filtered);
+    dirtyViews['pulse-map'] = false;
+  } else if (view === 'arena') {
+    renderLiveTheater();
+    renderArenaLists();
+    dirtyViews['arena'] = false;
+  } else if (view === 'connect') {
+    renderConnect();
+    dirtyViews['connect'] = false;
+  } else if (view === 'hub-chats') {
+    renderChatThreads();
+    renderActiveChat();
+    dirtyViews['hub-chats'] = false;
+  } else if (view === 'hub-perks') {
+    renderPerksAndTickets();
+    dirtyViews['hub-perks'] = false;
+  } else if (view === 'hub-passport') {
+    renderPassport();
+    dirtyViews['hub-passport'] = false;
+  }
+}
+
+function invalidateAndRender(...views) {
+  markViewsDirty(...views);
+  views.forEach(v => renderViewIfDirty(v));
+}
 
 function escapeHTML(str) {
   return String(str ?? '')
@@ -253,15 +326,15 @@ const LIVE_MATCHES = [
 const CONCIERGE_RECOMMENDATIONS = {
   football: {
     text: '⚽ Best drop tonight: 5v5 Floodlit Turf Football at T. Nagar (7:30 PM, ₹150) — 3 spots left!',
-    action: () => { switchTab('pulse'); setPulseFilter('Sports'); }
+    action: () => { cancelPulseSearchDebounce(); state.pulseFilter = 'Sports'; saveState(); renderPulseFilters(); markViewsDirty('pulse-list', 'pulse-map'); switchTab('pulse'); }
   },
   queer: {
     text: '🏳️‍🌈 Safe pick: Queer Book & Filter Coffee Circle at Amethyst (Free) + verified Queer profiles in Connect.',
-    action: () => { switchTab('pulse'); setPulseFilter('LGBTQ+ Safe'); }
+    action: () => { cancelPulseSearchDebounce(); state.pulseFilter = 'LGBTQ+ Safe'; saveState(); renderPulseFilters(); markViewsDirty('pulse-list', 'pulse-map'); switchTab('pulse'); }
   },
   coffee: {
     text: '☕ Chill plan: Claim 25% off at The Brew Room & join Madras Rapid Chess at Mylapore.',
-    action: () => { switchTab('hub'); setHubSubTab('perks'); }
+    action: () => { switchTab('hub', 'perks'); }
   }
 };
 
@@ -282,9 +355,15 @@ function saveState() {
 }
 
 function resetDemoState() {
+  cancelPulseSearchDebounce();
+  const searchEl = document.getElementById('pulseSearch');
+  if (searchEl) searchEl.value = '';
   localStorage.removeItem(STORAGE_KEY);
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   saveState();
+  staticMapLayerPopulated = false;
+  if (staticMapLayer) staticMapLayer.clearLayers();
+  if (eventMapLayer) eventMapLayer.clearLayers();
   renderAll();
   showToast('Demo state reset cleanly!', 'sage');
 }
@@ -292,7 +371,8 @@ function resetDemoState() {
 // =========================================================================
 // NAVIGATION
 // =========================================================================
-function switchTab(tab) {
+function switchTab(tab, subTab = null) {
+  activeTab = tab;
   document.querySelectorAll('.tab-view').forEach(v => v.classList.remove('active'));
   const target = document.getElementById(`view-${tab}`);
   if (target) target.classList.add('active');
@@ -311,15 +391,53 @@ function switchTab(tab) {
   });
 
   window.scrollTo({ top: 0, behavior: 'smooth' });
-  if (tab === 'hub') renderHub();
-  if (tab === 'pulse' && state.pulseMode === 'map' && mapInstance) {
-    setTimeout(() => mapInstance.invalidateSize(), 100);
+  if (tab === 'pulse') {
+    syncPulseModeUI();
+    if (state.pulseMode === 'map') {
+      renderViewIfDirty('pulse-map');
+      if (mapInstance) {
+        setTimeout(() => mapInstance.invalidateSize(), 100);
+      }
+    } else {
+      renderViewIfDirty('pulse-list');
+    }
+  } else if (tab === 'arena') {
+    renderViewIfDirty('arena');
+  } else if (tab === 'connect') {
+    renderViewIfDirty('connect');
+  } else if (tab === 'hub') {
+    setHubSubTab(subTab || state.hubSubTab || 'chats');
   }
 }
 
 // =========================================================================
 // TAB 1: PULSE (DROPS + INTERACTIVE LEAFLET VOYAGER MAP)
 // =========================================================================
+function cancelPulseSearchDebounce() {
+  if (pulseSearchTimer !== null) {
+    clearTimeout(pulseSearchTimer);
+    pulseSearchTimer = null;
+    return true;
+  }
+  return false;
+}
+
+function onPulseSearchInput() {
+  cancelPulseSearchDebounce();
+  pulseSearchTimer = setTimeout(() => {
+    pulseSearchTimer = null;
+    invalidateAndRender('pulse-list', 'pulse-map');
+  }, PULSE_SEARCH_DEBOUNCE_MS);
+}
+
+function syncPulseModeUI() {
+  const isList = state.pulseMode !== 'map';
+  document.getElementById('pulseListContainer').classList.toggle('hidden', !isList);
+  document.getElementById('pulseMapContainer').classList.toggle('hidden', isList);
+  document.getElementById('btn-pulse-list').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+  document.getElementById('btn-pulse-map').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
+}
+
 function renderPulseFilters() {
   const cats = ['All', 'Sports', 'Hobbies', 'LGBTQ+ Safe', 'Women-Only', 'Free'];
   document.getElementById('pulseFilters').innerHTML = cats.map(c => {
@@ -331,22 +449,29 @@ function renderPulseFilters() {
 }
 
 function setPulseFilter(cat) {
+  cancelPulseSearchDebounce();
   state.pulseFilter = cat;
   saveState();
   renderPulseFilters();
-  renderEvents();
+  invalidateAndRender('pulse-list', 'pulse-map');
 }
 
 function setPulseMode(mode) {
+  const hadPendingSearch = cancelPulseSearchDebounce();
+  if (hadPendingSearch) {
+    markViewsDirty('pulse-list', 'pulse-map');
+  }
   state.pulseMode = mode;
-  const isList = mode === 'list';
-  document.getElementById('pulseListContainer').classList.toggle('hidden', !isList);
-  document.getElementById('pulseMapContainer').classList.toggle('hidden', isList);
-  document.getElementById('btn-pulse-list').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
-  document.getElementById('btn-pulse-map').className = `px-3.5 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 ${!isList ? 'bg-espresso text-ivory' : 'text-umber hover:text-espresso'}`;
-  if (!isList) {
-    initLeafletMap();
-    renderMapPins();
+  syncPulseModeUI();
+  if (activeTab === 'pulse') {
+    if (mode === 'map') {
+      renderViewIfDirty('pulse-map');
+      if (mapInstance) {
+        setTimeout(() => mapInstance.invalidateSize(), 80);
+      }
+    } else {
+      renderViewIfDirty('pulse-list');
+    }
   }
 }
 
@@ -358,31 +483,22 @@ function initLeafletMap() {
       attribution: '&copy; OpenStreetMap &amp; CARTO',
       maxZoom: 18
     }).addTo(mapInstance);
-    mapLayer = L.layerGroup().addTo(mapInstance);
+    staticMapLayer = L.layerGroup().addTo(mapInstance);
+    eventMapLayer = L.layerGroup().addTo(mapInstance);
+  }
+  if (!staticMapLayerPopulated) {
+    renderStaticMapMarkers();
   }
   setTimeout(() => mapInstance.invalidateSize(), 80);
 }
 
-function renderLeafletMarkers() {
-  if (!mapLayer || !window.L) return;
-  mapLayer.clearLayers();
-
-  getFilteredEvents().forEach(ev => {
-    const bg = ev.category === 'LGBTQ+ Safe' ? '#7348C9' : ev.category === 'Sports' ? '#2B7A4B' : '#DFA436';
-    const emoji = ev.category === 'LGBTQ+ Safe' ? '🏳️‍🌈' : ev.category === 'Sports' ? '⚽' : '♟️';
-    const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:${bg}">${emoji}</div>`, iconSize: [34, 34] });
-    L.marker([ev.lat, ev.lng], { icon }).addTo(mapLayer).bindPopup(
-      `<div style="min-width:170px">
-        <b style="font-size:13px">${escapeHTML(ev.title)}</b><br/>
-        <span style="color:#6B5E50;font-size:11px">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span><br/>
-        <button data-action="toggle-join-event" data-target="${escapeHTML(ev.id)}" style="margin-top:7px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">${ev.userJoined ? '✓ Joined' : 'Join Drop'}</button>
-      </div>`
-    );
-  });
+function renderStaticMapMarkers() {
+  if (!staticMapLayer || !window.L) return;
+  staticMapLayer.clearLayers();
 
   state.tournaments.forEach(t => {
     const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#D63B47">🏆</div>`, iconSize: [34, 34] });
-    L.marker([t.lat, t.lng], { icon }).addTo(mapLayer).bindPopup(
+    L.marker([t.lat, t.lng], { icon }).addTo(staticMapLayer).bindPopup(
       `<b>🏆 ${escapeHTML(t.name)}</b><br/><span style="color:#6B5E50;font-size:11px">Prize: ${escapeHTML(t.prize)}</span><br/>
        <button data-action="switch-tab" data-target="arena" style="margin-top:6px;background:#261E16;color:#FFFDF8;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Open Arena →</button>`
     );
@@ -390,9 +506,33 @@ function renderLeafletMarkers() {
 
   state.perks.forEach(p => {
     const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#C58A21">🎁</div>`, iconSize: [34, 34] });
-    L.marker([p.lat, p.lng], { icon }).addTo(mapLayer).bindPopup(
+    L.marker([p.lat, p.lng], { icon }).addTo(staticMapLayer).bindPopup(
       `<b>${escapeHTML(p.brand)}</b><br/><span style="color:#C58A21;font-weight:700;font-size:11px">${escapeHTML(p.deal)}</span><br/>
        <button data-action="claim-perk" data-target="${escapeHTML(p.id)}" style="margin-top:6px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Claim Perk</button>`
+    );
+  });
+
+  staticMapLayerPopulated = true;
+}
+
+function renderLeafletMarkers(filteredEvents) {
+  if (activeTab !== 'pulse' || state.pulseMode !== 'map' || !eventMapLayer || !window.L) return;
+  if (!staticMapLayerPopulated) {
+    renderStaticMapMarkers();
+  }
+  const list = Array.isArray(filteredEvents) ? filteredEvents : getFilteredEvents();
+  eventMapLayer.clearLayers();
+
+  list.forEach(ev => {
+    const bg = ev.category === 'LGBTQ+ Safe' ? '#7348C9' : ev.category === 'Sports' ? '#2B7A4B' : '#DFA436';
+    const emoji = ev.category === 'LGBTQ+ Safe' ? '🏳️‍🌈' : ev.category === 'Sports' ? '⚽' : '♟️';
+    const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:${bg}">${emoji}</div>`, iconSize: [34, 34] });
+    L.marker([ev.lat, ev.lng], { icon }).addTo(eventMapLayer).bindPopup(
+      `<div style="min-width:170px">
+        <b style="font-size:13px">${escapeHTML(ev.title)}</b><br/>
+        <span style="color:#6B5E50;font-size:11px">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span><br/>
+        <button data-action="toggle-join-event" data-target="${escapeHTML(ev.id)}" style="margin-top:7px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">${ev.userJoined ? '✓ Joined' : 'Join Drop'}</button>
+      </div>`
     );
   });
 }
@@ -406,11 +546,9 @@ function getFilteredEvents() {
   });
 }
 
-function renderEvents() {
-  const list = getFilteredEvents();
-  document.getElementById('badge-events').textContent = state.events.length;
-  const brewPerk = state.perks.find(p => p.id === 'perk-brew');
-  if (brewPerk) document.getElementById('brewPerksLeft').textContent = brewPerk.left;
+function renderEvents(filteredEvents) {
+  const list = Array.isArray(filteredEvents) ? filteredEvents : getFilteredEvents();
+  updateBadges();
 
   const container = document.getElementById('pulseListContainer');
   if (!list.length) {
@@ -419,7 +557,6 @@ function renderEvents() {
       <p class="text-xs text-umber">Host one in 10 seconds and invite players nearby.</p>
       <button data-action="open-modal" data-target="modal-host" class="mt-2 px-4 py-2 rounded-xl bg-ochre text-espresso font-bold text-xs">Host a Drop</button>
     </div>`;
-    renderMapPins();
     return;
   }
 
@@ -468,13 +605,14 @@ function renderEvents() {
       </article>
     `;
   }).join('');
-  renderMapPins();
 }
 
-function renderMapPins() {
+function renderMapPins(filteredEvents) {
+  if (activeTab !== 'pulse' || state.pulseMode !== 'map') return;
+  const list = Array.isArray(filteredEvents) ? filteredEvents : getFilteredEvents();
   const container = document.getElementById('mapPinList');
   if (container) {
-    container.innerHTML = getFilteredEvents().map(ev => `
+    container.innerHTML = list.map(ev => `
       <div data-action="focus-map-pin" data-target="${escapeHTML(ev.id)}" class="p-3.5 rounded-xl paper-card hover:border-ochre cursor-pointer transition flex items-center justify-between gap-3">
         <div class="min-w-0">
           <p class="text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</p>
@@ -485,7 +623,6 @@ function renderMapPins() {
       </div>
     `).join('');
   }
-  renderLeafletMarkers();
 }
 
 function focusMapPin(id) {
@@ -521,10 +658,9 @@ function toggleJoinEvent(id) {
     showToast(`Spot confirmed! Pass ${code} added to Hub`, 'sage');
   }
   saveState();
-  renderEvents();
   renderSidebarTicket();
-  renderPassport();
   updateBadges();
+  invalidateAndRender('pulse-list', 'pulse-map', 'hub-chats', 'hub-perks', 'hub-passport');
 }
 
 function submitHostDrop() {
@@ -556,13 +692,13 @@ function submitHostDrop() {
   document.getElementById('hostTitle').value = '';
   document.getElementById('hostArea').value = '';
   closeModal('modal-host');
+  cancelPulseSearchDebounce();
   state.pulseFilter = 'All';
   saveState();
   renderPulseFilters();
-  renderEvents();
   renderSidebarTicket();
-  renderPassport();
   updateBadges();
+  markViewsDirty('pulse-list', 'pulse-map', 'hub-chats', 'hub-perks', 'hub-passport');
   switchTab('pulse');
   showToast(`"${title}" is now live across Chennai!`, 'sage');
 }
@@ -713,10 +849,8 @@ function confirmTournamentJoin() {
   });
   closeModal('modal-tournament');
   saveState();
-  renderArenaLists();
   renderSidebarTicket();
-  renderPassport();
-  renderPerksAndTickets();
+  invalidateAndRender('arena', 'hub-perks', 'hub-passport');
   showToast(`Registered for ${t.name}! Pass ${code} issued.`, 'sage');
 }
 
@@ -726,13 +860,13 @@ function confirmTournamentJoin() {
 function setConnectMode(mode) {
   state.connectMode = mode;
   saveState();
-  renderConnect();
+  invalidateAndRender('connect');
 }
 
 function setConnectIdentityFilter(tag) {
   state.connectIdentityFilter = tag;
   saveState();
-  renderConnect();
+  invalidateAndRender('connect');
 }
 
 function userInterestedGenders() {
@@ -883,8 +1017,8 @@ function startChatWithPerson(personId, initialMsg = null) {
   state.activeChatId = chatId;
   saveState();
   updateBadges();
-  switchTab('hub');
-  setHubSubTab('chats');
+  markViewsDirty('hub-chats');
+  switchTab('hub', 'chats');
 }
 
 // =========================================================================
@@ -901,14 +1035,11 @@ function setHubSubTab(sub) {
       active ? 'bg-espresso text-ivory shadow-sm' : 'text-umber hover:text-espresso'
     }`;
   });
-  renderHub();
+  renderViewIfDirty(`hub-${sub}`);
 }
 
 function renderHub() {
-  renderChatThreads();
-  renderActiveChat();
-  renderPerksAndTickets();
-  renderPassport();
+  renderViewIfDirty(`hub-${state.hubSubTab || 'chats'}`);
 }
 
 function renderChatThreads() {
@@ -940,8 +1071,7 @@ function renderChatThreads() {
 function selectChatThread(id) {
   state.activeChatId = id;
   saveState();
-  renderChatThreads();
-  renderActiveChat();
+  invalidateAndRender('hub-chats');
 }
 
 function renderActiveChat() {
@@ -983,8 +1113,7 @@ async function sendThreadMessage() {
   th.messages.push({ from: 'me', text, time: now });
   input.value = '';
   saveState();
-  renderChatThreads();
-  renderActiveChat();
+  invalidateAndRender('hub-chats');
 
   const aiReply = await callGeminiOptional(
     `You are ${th.name} chatting casually in Chennai on ESC about "${th.pinnedPlan || 'a meetup'}". Reply warmly in 1 short sentence to: "${text}"`,
@@ -1002,8 +1131,7 @@ async function sendThreadMessage() {
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
     });
     saveState();
-    renderChatThreads();
-    renderActiveChat();
+    invalidateAndRender('hub-chats');
   }, aiReply ? 250 : 850);
 }
 
@@ -1031,9 +1159,8 @@ function claimPerk(perkId) {
   const code = 'ESC-' + perk.brand.replace(/[^A-Z]/gi, '').slice(0, 4).toUpperCase() + '-' + Math.floor(100 + Math.random() * 899);
   state.claimedPerks[perkId] = code;
   saveState();
-  renderEvents();
-  renderPerksAndTickets();
-  renderPassport();
+  updateBadges();
+  invalidateAndRender('hub-perks', 'hub-passport');
   showToast(`Perk claimed! Show ${code} at ${perk.brand}`, 'ochre');
 }
 
@@ -1082,11 +1209,15 @@ function renderPerksAndTickets() {
 // =========================================================================
 // PASSPORT & RIGHT SIDEBAR CONCIERGE
 // =========================================================================
-function renderPassport() {
+function renderRailProfile() {
   const u = state.user;
   document.getElementById('railAvatar').textContent = u.name[0]?.toUpperCase() || 'A';
   document.getElementById('railName').textContent = u.name;
   document.getElementById('railProBadge').classList.toggle('hidden', !u.isPro);
+}
+
+function renderPassport() {
+  const u = state.user;
 
   document.getElementById('passportAvatar').textContent = u.name[0]?.toUpperCase() || 'A';
   document.getElementById('passportName').textContent = u.name;
@@ -1118,7 +1249,7 @@ function toggleUserIdentity(tag) {
   if (idx >= 0) state.user.identity.splice(idx, 1);
   else state.user.identity.push(tag);
   saveState();
-  renderPassport();
+  invalidateAndRender('hub-passport');
 }
 
 function savePassport() {
@@ -1129,8 +1260,8 @@ function savePassport() {
   state.user.gender = document.getElementById('editGender').value;
   state.user.orientation = document.getElementById('editOrientation').value;
   saveState();
-  renderPassport();
-  renderConnect();
+  renderRailProfile();
+  invalidateAndRender('hub-passport', 'connect');
   showToast('Chennai Passport & Safe-Graph updated!', 'sage');
 }
 
@@ -1138,7 +1269,8 @@ function activatePro() {
   state.user.isPro = true;
   closeModal('modal-pro');
   saveState();
-  renderPassport();
+  renderRailProfile();
+  invalidateAndRender('hub-passport');
   showToast('ESC+ Activated! 0% booking fees unlocked.', 'ochre');
 }
 
@@ -1165,6 +1297,11 @@ function renderSidebarTicket() {
 
 function updateBadges() {
   document.getElementById('badge-chats').textContent = Object.keys(state.chats).length;
+  const evBadge = document.getElementById('badge-events');
+  if (evBadge) evBadge.textContent = state.events.length;
+  const brewPerk = state.perks.find(p => p.id === 'perk-brew');
+  const brewLeftEl = document.getElementById('brewPerksLeft');
+  if (brewPerk && brewLeftEl) brewLeftEl.textContent = brewPerk.left;
 }
 
 // =========================================================================
@@ -1193,8 +1330,7 @@ function handleDocumentClick(event) {
       closeModal(target);
       break;
     case 'switch-tab':
-      switchTab(target);
-      if (actionEl.dataset.subtab) setHubSubTab(actionEl.dataset.subtab);
+      switchTab(target, actionEl.dataset.subtab || null);
       break;
     case 'set-pulse-mode':
       setPulseMode(target);
@@ -1295,7 +1431,7 @@ function handleDocumentInput(event) {
   if (!(event.target instanceof Element)) return;
   const action = event.target.dataset.inputAction;
   if (action === 'pulse-search') {
-    renderEvents();
+    onPulseSearchInput();
   }
 }
 
@@ -1340,12 +1476,9 @@ setInterval(() => {
 // BOOTSTRAP
 // =========================================================================
 function renderAll() {
+  markAllViewsDirty();
   renderPulseFilters();
-  renderEvents();
-  renderLiveTheater();
-  renderArenaLists();
-  renderConnect();
-  renderHub();
+  renderRailProfile();
   renderSidebarTicket();
   updateBadges();
   switchTab('pulse');
