@@ -1,4 +1,8 @@
 * { box-sizing: border-box; }
+html {
+  scroll-padding-top: 4.5rem;
+  scroll-padding-bottom: 5.5rem;
+}
 body {
   background-color: #FAF5EA;
   color: #261E16;
@@ -87,11 +91,31 @@ body::before {
 .leaflet-popup-tip { background: #FFFDF8; }
 .esc-pin {
   display: flex; align-items: center; justify-content: center;
-  width: 34px; height: 34px; border-radius: 9999px; font-size: 16px;
+  width: 34px; height: 34px; min-width: 34px; min-height: 34px;
+  border-radius: 9999px; font-size: 16px;
   border: 2.5px solid #FFFDF8; box-shadow: 0 4px 12px rgba(38, 30, 22, 0.32);
   transition: transform 0.16s ease;
 }
 .esc-pin:hover { transform: scale(1.15); }
+.esc-cluster {
+  display: flex; align-items: center; justify-content: center;
+  width: 36px; height: 36px; min-width: 36px; min-height: 36px;
+  border-radius: 9999px;
+  background: #261E16;
+  color: #FFFDF8;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  border: 2.5px solid #DFA436;
+  box-shadow: 0 4px 14px rgba(38, 30, 22, 0.36);
+  transition: transform 0.16s ease;
+}
+.esc-cluster:hover { transform: scale(1.1); }
+.leaflet-marker-icon:focus-visible {
+  outline: 3px solid #DFA436;
+  outline-offset: 2px;
+  border-radius: 9999px;
+}
 
 /* Native Modal Dialog Resets & Backdrop */
 dialog.esc-modal {
@@ -108,4 +132,17 @@ dialog.esc-modal::backdrop {
   background: rgba(38, 30, 22, 0.6);
   backdrop-filter: blur(4px);
   -webkit-backdrop-filter: blur(4px);
+}
+
+/* Global High-Contrast Dual-Ring Keyboard Focus Indicator (WCAG 2.2 AA) */
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible,
+.esc-pin:focus-visible {
+  outline: 2px solid #261E16;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px #FFFDF8;
 }

@@ -9,15 +9,24 @@ const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
 const LEAFLET_CSS_INTEGRITY = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
 const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
 const LEAFLET_JS_INTEGRITY = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
+const LEAFLET_CLUSTER_CSS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css';
+const LEAFLET_CLUSTER_CSS_INTEGRITY = 'sha384-pmjIAcz2bAn0xukfxADbZIb3t8oRT9Sv0rvO+BR5Csr6Dhqq+nZs59P0pPKQJkEV';
+const LEAFLET_CLUSTER_DEFAULT_CSS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css';
+const LEAFLET_CLUSTER_DEFAULT_CSS_INTEGRITY = 'sha384-wgw+aLYNQ7dlhK47ZPK7FRACiq7ROZwgFNg0m04avm4CaXS+Z9Y7nMu8yNjBKYC+';
+const LEAFLET_CLUSTER_JS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js';
+const LEAFLET_CLUSTER_JS_INTEGRITY = 'sha384-eXVCORTRlv4FUUgS/xmOyr66XBVraen8ATNLMESp92FKXLAMiKkerixTiBvXriZr';
 
 let escApiKey = localStorage.getItem('esc_gemini_key') || '';
 let mapInstance = null;
-let staticMapLayer = null;
-let eventMapLayer = null;
+let mapLayer = null;
+let eventMarkersById = {};
+let staticMarkers = [];
 let staticMapLayerPopulated = false;
 let leafletAssetsPromise = null;
 let leafletCssLoaded = false;
+let leafletAssetsReady = false;
 let leafletLoadAttempted = false;
+const loadedStylesheetUrls = new Set();
 let activeTab = 'pulse';
 let pulseSearchTimer = null;
 const PULSE_SEARCH_DEBOUNCE_MS = 140;
@@ -32,7 +41,7 @@ const dirtyViews = {
 };
 
 function isLeafletReady() {
-  return Boolean(window.L && (leafletCssLoaded || !leafletLoadAttempted));
+  return Boolean(window.L && (leafletAssetsReady || !leafletLoadAttempted));
 }
 
 function loadLeafletAssets() {
@@ -42,23 +51,26 @@ function loadLeafletAssets() {
   if (leafletAssetsPromise) return leafletAssetsPromise;
   leafletLoadAttempted = true;
 
-  const loadCss = () => new Promise((resolve, reject) => {
-    if (leafletCssLoaded) {
+  const loadStylesheet = (url, label, integrity) => new Promise((resolve, reject) => {
+    if (loadedStylesheetUrls.has(url)) {
       resolve();
       return;
     }
     const link = document.createElement('link');
     link.rel = 'stylesheet';
-    link.href = LEAFLET_CSS_URL;
-    link.integrity = LEAFLET_CSS_INTEGRITY;
-    link.crossOrigin = 'anonymous';
+    link.href = url;
+    if (integrity) {
+      link.integrity = integrity;
+      link.crossOrigin = 'anonymous';
+    }
     link.onload = () => {
-      leafletCssLoaded = true;
+      loadedStylesheetUrls.add(url);
+      if (url === LEAFLET_CSS_URL) leafletCssLoaded = true;
       resolve();
     };
     link.onerror = () => {
       link.remove();
-      reject(new Error('Failed to load Leaflet CSS'));
+      reject(new Error(`Failed to load ${label}`));
     };
     const appStylesheet = document.head.querySelector('link[href$="styles.css"], style');
     if (appStylesheet) {
@@ -68,7 +80,7 @@ function loadLeafletAssets() {
     }
   });
 
-  const loadJs = () => new Promise((resolve, reject) => {
+  const loadCoreJs = () => new Promise((resolve, reject) => {
     if (window.L) {
       resolve(window.L);
       return;
@@ -93,8 +105,38 @@ function loadLeafletAssets() {
     document.head.appendChild(script);
   });
 
-  leafletAssetsPromise = Promise.all([loadCss(), loadJs()])
-    .then(() => window.L)
+  const loadClusterJs = () => new Promise((resolve) => {
+    if (window.L && typeof window.L.markerClusterGroup === 'function') {
+      resolve();
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = LEAFLET_CLUSTER_JS_URL;
+    script.integrity = LEAFLET_CLUSTER_JS_INTEGRITY;
+    script.crossOrigin = 'anonymous';
+    script.async = true;
+    script.onload = () => resolve();
+    script.onerror = () => {
+      script.remove();
+      resolve();
+    };
+    document.head.appendChild(script);
+  });
+
+  const clusterCssPromise = Promise.all([
+    loadStylesheet(LEAFLET_CLUSTER_CSS_URL, 'MarkerCluster CSS', LEAFLET_CLUSTER_CSS_INTEGRITY).catch(() => {}),
+    loadStylesheet(LEAFLET_CLUSTER_DEFAULT_CSS_URL, 'MarkerCluster Default CSS', LEAFLET_CLUSTER_DEFAULT_CSS_INTEGRITY).catch(() => {})
+  ]);
+
+  leafletAssetsPromise = Promise.all([
+    loadStylesheet(LEAFLET_CSS_URL, 'Leaflet CSS', LEAFLET_CSS_INTEGRITY),
+    loadCoreJs()
+  ])
+    .then(() => Promise.all([clusterCssPromise, loadClusterJs()]))
+    .then(() => {
+      leafletAssetsReady = true;
+      return window.L;
+    })
     .catch((err) => {
       leafletAssetsPromise = null;
       throw err;
@@ -526,8 +568,9 @@ function resetDemoState() {
   state = JSON.parse(JSON.stringify(DEFAULT_STATE));
   saveState();
   staticMapLayerPopulated = false;
-  if (staticMapLayer) staticMapLayer.clearLayers();
-  if (eventMapLayer) eventMapLayer.clearLayers();
+  staticMarkers = [];
+  eventMarkersById = {};
+  if (mapLayer) mapLayer.clearLayers();
   renderAll();
   showToast('Demo state reset cleanly!', 'sage');
 }
@@ -648,8 +691,34 @@ function initLeafletMap() {
       attribution: '&copy; OpenStreetMap &amp; CARTO',
       maxZoom: 18
     }).addTo(mapInstance);
-    staticMapLayer = L.layerGroup().addTo(mapInstance);
-    eventMapLayer = L.layerGroup().addTo(mapInstance);
+    if (typeof L.markerClusterGroup === 'function') {
+      mapLayer = L.markerClusterGroup({
+        maxClusterRadius: 40,
+        spiderfyOnMaxZoom: true,
+        spiderfyDistanceMultiplier: 1.4,
+        showCoverageOnHover: false,
+        iconCreateFunction: cluster => {
+          const count = cluster.getChildCount();
+          const label = `${count} map pins in this area`;
+          cluster.options.title = label;
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="esc-cluster"><span aria-hidden="true">${count}</span></div>`,
+            iconSize: [36, 36]
+          });
+          const baseCreateIcon = icon.createIcon.bind(icon);
+          icon.createIcon = oldIcon => {
+            const el = baseCreateIcon(oldIcon);
+            el.setAttribute('aria-label', label);
+            el.setAttribute('title', label);
+            return el;
+          };
+          return icon;
+        }
+      }).addTo(mapInstance);
+    } else {
+      mapLayer = L.layerGroup().addTo(mapInstance);
+    }
   }
   if (!staticMapLayerPopulated) {
     renderStaticMapMarkers();
@@ -657,49 +726,106 @@ function initLeafletMap() {
   setTimeout(() => mapInstance.invalidateSize(), 80);
 }
 
+function addMarkersToMapLayer(markers) {
+  if (!mapLayer || !markers.length) return;
+  if (typeof mapLayer.addLayers === 'function') {
+    mapLayer.addLayers(markers);
+  } else {
+    markers.forEach(m => m.addTo(mapLayer));
+  }
+}
+
+function removeMarkersFromMapLayer(markers) {
+  if (!mapLayer || !markers.length) return;
+  if (typeof mapLayer.removeLayers === 'function') {
+    mapLayer.removeLayers(markers);
+  } else {
+    markers.forEach(m => mapLayer.removeLayer(m));
+  }
+}
+
+function createAccessiblePinMarker({ lat, lng, bg, emoji, label, popupHtml }) {
+  const icon = L.divIcon({
+    className: '',
+    html: `<div class="esc-pin" style="background:${bg}"><span aria-hidden="true">${emoji}</span></div>`,
+    iconSize: [34, 34]
+  });
+  const baseCreateIcon = icon.createIcon.bind(icon);
+  icon.createIcon = oldIcon => {
+    const el = baseCreateIcon(oldIcon);
+    el.setAttribute('aria-label', label);
+    return el;
+  };
+  return L.marker([lat, lng], {
+    icon,
+    title: label,
+    alt: label
+  }).bindPopup(popupHtml);
+}
+
 function renderStaticMapMarkers() {
-  if (!staticMapLayer || !window.L) return;
-  staticMapLayer.clearLayers();
+  if (!mapLayer || !window.L) return;
+  removeMarkersFromMapLayer(staticMarkers);
+  staticMarkers = [];
 
   state.tournaments.forEach(t => {
-    const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#D63B47">🏆</div>`, iconSize: [34, 34] });
-    L.marker([t.lat, t.lng], { icon }).addTo(staticMapLayer).bindPopup(
-      `<b>🏆 ${escapeHTML(t.name)}</b><br/><span style="color:#6B5E50;font-size:11px">Prize: ${escapeHTML(t.prize)}</span><br/>
+    staticMarkers.push(createAccessiblePinMarker({
+      lat: t.lat,
+      lng: t.lng,
+      bg: '#D63B47',
+      emoji: '🏆',
+      label: `${t.name}, ${t.venue}`,
+      popupHtml: `<b>🏆 ${escapeHTML(t.name)}</b><br/><span style="color:#6B5E50;font-size:11px">Prize: ${escapeHTML(t.prize)}</span><br/>
        <button data-action="switch-tab" data-target="arena" style="margin-top:6px;background:#261E16;color:#FFFDF8;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Open Arena →</button>`
-    );
+    }));
   });
 
   state.perks.forEach(p => {
-    const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:#C58A21">🎁</div>`, iconSize: [34, 34] });
-    L.marker([p.lat, p.lng], { icon }).addTo(staticMapLayer).bindPopup(
-      `<b>${escapeHTML(p.brand)}</b><br/><span style="color:#C58A21;font-weight:700;font-size:11px">${escapeHTML(p.deal)}</span><br/>
+    staticMarkers.push(createAccessiblePinMarker({
+      lat: p.lat,
+      lng: p.lng,
+      bg: '#C58A21',
+      emoji: '🎁',
+      label: `${p.brand} perk, ${p.area}`,
+      popupHtml: `<b>${escapeHTML(p.brand)}</b><br/><span style="color:#C58A21;font-weight:700;font-size:11px">${escapeHTML(p.deal)}</span><br/>
        <button data-action="claim-perk" data-target="${escapeHTML(p.id)}" style="margin-top:6px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">Claim Perk</button>`
-    );
+    }));
   });
 
+  addMarkersToMapLayer(staticMarkers);
   staticMapLayerPopulated = true;
 }
 
 function renderLeafletMarkers(filteredEvents) {
-  if (activeTab !== 'pulse' || state.pulseMode !== 'map' || !eventMapLayer || !window.L) return;
+  if (activeTab !== 'pulse' || state.pulseMode !== 'map' || !mapLayer || !window.L) return;
   if (!staticMapLayerPopulated) {
     renderStaticMapMarkers();
   }
   const list = Array.isArray(filteredEvents) ? filteredEvents : getFilteredEvents();
-  eventMapLayer.clearLayers();
+  removeMarkersFromMapLayer(Object.values(eventMarkersById));
+  eventMarkersById = {};
 
+  const nextEventMarkers = [];
   list.forEach(ev => {
     const bg = ev.category === 'LGBTQ+ Safe' ? '#7348C9' : ev.category === 'Sports' ? '#2B7A4B' : '#DFA436';
     const emoji = ev.category === 'LGBTQ+ Safe' ? '🏳️‍🌈' : ev.category === 'Sports' ? '⚽' : '♟️';
-    const icon = L.divIcon({ className: '', html: `<div class="esc-pin" style="background:${bg}">${emoji}</div>`, iconSize: [34, 34] });
-    L.marker([ev.lat, ev.lng], { icon }).addTo(eventMapLayer).bindPopup(
-      `<div style="min-width:170px">
+    const marker = createAccessiblePinMarker({
+      lat: ev.lat,
+      lng: ev.lng,
+      bg,
+      emoji,
+      label: `${ev.title}, ${ev.area}`,
+      popupHtml: `<div style="min-width:170px">
         <b style="font-size:13px">${escapeHTML(ev.title)}</b><br/>
         <span style="color:#6B5E50;font-size:11px">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span><br/>
         <button data-action="toggle-join-event" data-target="${escapeHTML(ev.id)}" style="margin-top:7px;background:#DFA436;color:#261E16;font-weight:700;padding:4px 10px;border-radius:8px;font-size:11px">${ev.userJoined ? '✓ Joined' : 'Join Drop'}</button>
       </div>`
-    );
+    });
+    eventMarkersById[ev.id] = marker;
+    nextEventMarkers.push(marker);
   });
+
+  addMarkersToMapLayer(nextEventMarkers);
 }
 
 function getFilteredEvents() {
@@ -795,7 +921,13 @@ function focusMapPin(id) {
   const ev = state.events.find(e => e.id === id);
   if (!ev) return;
   document.getElementById('mapFocusLabel').textContent = `${ev.title} · ${ev.area}`;
-  if (mapInstance) mapInstance.flyTo([ev.lat, ev.lng], 14, { duration: 0.7 });
+  const marker = eventMarkersById[id];
+  if (mapLayer && typeof mapLayer.zoomToShowLayer === 'function' && marker) {
+    mapLayer.zoomToShowLayer(marker, () => marker.openPopup());
+  } else if (mapInstance) {
+    mapInstance.flyTo([ev.lat, ev.lng], 14, { duration: 0.7 });
+    if (marker) marker.openPopup();
+  }
 }
 
 function toggleJoinEvent(id) {
