@@ -9,9 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
-  <!-- Leaflet Interactive Map (Free, Zero API Key) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -946,11 +943,17 @@
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
     const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian', 'Bisexual', 'Non-Binary', 'Women', 'Men', 'Introvert', 'Extrovert'];
 
+    const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+
     let escApiKey = localStorage.getItem('esc_gemini_key') || '';
     let mapInstance = null;
     let staticMapLayer = null;
     let eventMapLayer = null;
     let staticMapLayerPopulated = false;
+    let leafletAssetsPromise = null;
+    let leafletCssLoaded = false;
+    let leafletLoadAttempted = false;
     let activeTab = 'pulse';
     let pulseSearchTimer = null;
     const PULSE_SEARCH_DEBOUNCE_MS = 140;
@@ -963,6 +966,74 @@
       'hub-perks': true,
       'hub-passport': true
     };
+
+    function isLeafletReady() {
+      return Boolean(window.L && (leafletCssLoaded || !leafletLoadAttempted));
+    }
+
+    function loadLeafletAssets() {
+      if (isLeafletReady()) {
+        return Promise.resolve(window.L);
+      }
+      if (leafletAssetsPromise) return leafletAssetsPromise;
+      leafletLoadAttempted = true;
+
+      const loadCss = () => new Promise((resolve, reject) => {
+        if (leafletCssLoaded) {
+          resolve();
+          return;
+        }
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = LEAFLET_CSS_URL;
+        link.onload = () => {
+          leafletCssLoaded = true;
+          resolve();
+        };
+        link.onerror = () => {
+          link.remove();
+          reject(new Error('Failed to load Leaflet CSS'));
+        };
+        const inlineStyle = document.head.querySelector('style');
+        if (inlineStyle) {
+          document.head.insertBefore(link, inlineStyle);
+        } else {
+          document.head.appendChild(link);
+        }
+      });
+
+      const loadJs = () => new Promise((resolve, reject) => {
+        if (window.L) {
+          resolve(window.L);
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = LEAFLET_JS_URL;
+        script.async = true;
+        script.onload = () => {
+          if (window.L) {
+            resolve(window.L);
+          } else {
+            script.remove();
+            reject(new Error('Leaflet loaded without window.L'));
+          }
+        };
+        script.onerror = () => {
+          script.remove();
+          reject(new Error('Failed to load Leaflet JS'));
+        };
+        document.head.appendChild(script);
+      });
+
+      leafletAssetsPromise = Promise.all([loadCss(), loadJs()])
+        .then(() => window.L)
+        .catch((err) => {
+          leafletAssetsPromise = null;
+          throw err;
+        });
+
+      return leafletAssetsPromise;
+    }
 
     function markViewsDirty(...views) {
       views.forEach(v => {
@@ -993,11 +1064,32 @@
         renderEvents(getFilteredEvents());
         dirtyViews['pulse-list'] = false;
       } else if (view === 'pulse-map') {
-        initLeafletMap();
         const filtered = getFilteredEvents();
         renderMapPins(filtered);
-        renderLeafletMarkers(filtered);
-        dirtyViews['pulse-map'] = false;
+        if (isLeafletReady()) {
+          initLeafletMap();
+          renderLeafletMarkers(filtered);
+          dirtyViews['pulse-map'] = false;
+        } else {
+          const alreadyLoading = Boolean(leafletAssetsPromise);
+          const loadPromise = loadLeafletAssets();
+          if (!alreadyLoading) {
+            loadPromise
+              .then(() => {
+                if (!isViewVisible('pulse-map')) return;
+                initLeafletMap();
+                const latestFiltered = getFilteredEvents();
+                renderMapPins(latestFiltered);
+                renderLeafletMarkers(latestFiltered);
+                dirtyViews['pulse-map'] = false;
+              })
+              .catch(() => {
+                if (isViewVisible('pulse-map')) {
+                  showToast('Could not load interactive map. Tap Map to retry or use the pin list below.', 'crimson');
+                }
+              });
+          }
+        }
       } else if (view === 'arena') {
         renderLiveTheater();
         renderArenaLists();
