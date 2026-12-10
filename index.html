@@ -293,7 +293,7 @@
         <section id="view-pulse" class="tab-view active space-y-5">
           <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
-              <p class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-ochreDark mb-1">Stop Scrolling · Start Living</p>
+              <p class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-ochreText mb-1">Stop Scrolling · Start Living</p>
               <h1 class="font-serif text-3xl sm:text-4xl font-extrabold tracking-tight text-espresso leading-none">Chennai Pulse</h1>
             </div>
 
@@ -435,7 +435,7 @@
                 <span class="font-mono text-[10px] px-1.5 py-0.5 rounded bg-espresso text-ochre font-bold">SPONSOR</span>
                 <span id="liveSponsorText">Broadcast powered by Decathlon OMR — Flat ₹300 off turf boots for viewers</span>
               </span>
-              <button onclick="claimPerk('perk-decathlon')" class="font-bold text-espresso underline underline-offset-2 hover:text-ochreDark">Grab Deal →</button>
+              <button onclick="claimPerk('perk-decathlon')" class="font-bold text-espresso underline underline-offset-2 hover:text-ochreText">Grab Deal →</button>
             </div>
 
             <!-- Spectator Chat -->
@@ -563,7 +563,7 @@
 
               <div id="chatPinnedPlan" class="hidden px-4 py-2.5 bg-ochreSoft/50 warm-border-b flex items-center justify-between gap-2 text-xs">
                 <span id="chatPinnedPlanText" class="text-espresso font-semibold truncate"></span>
-                <a id="chatPinnedDirections" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-bold text-ochreDark underline shrink-0">Directions →</a>
+                <a id="chatPinnedDirections" href="#" target="_blank" rel="noopener" class="font-mono text-[11px] font-bold text-ochreText underline shrink-0">Directions →</a>
               </div>
 
               <div id="chatMessagesBox" class="flex-1 p-4 overflow-y-auto space-y-3 bg-parchment/45"></div>
@@ -591,7 +591,7 @@
             <div>
               <div class="flex items-center justify-between mb-3">
                 <h2 class="font-serif text-xl font-bold text-espresso">Chennai Partner Perks &amp; Coupons</h2>
-                <span class="text-xs font-mono font-bold text-ochreDark" id="claimedPerkCounter">0 Claimed</span>
+                <span class="text-xs font-mono font-bold text-ochreText" id="claimedPerkCounter">0 Claimed</span>
               </div>
               <div id="perksGrid" class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>
             </div>
@@ -632,7 +632,7 @@
                 </div>
                 <div class="p-3.5 rounded-xl bg-parchment warm-border">
                   <p class="text-[10px] font-mono font-bold text-umber">PERKS SAVED</p>
-                  <p id="statPerks" class="font-serif text-2xl font-extrabold text-ochreDark mt-1">0</p>
+                  <p id="statPerks" class="font-serif text-2xl font-extrabold text-ochreText mt-1">0</p>
                 </div>
               </div>
 
@@ -698,7 +698,7 @@
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-serif font-bold text-base text-espresso flex items-center gap-1.5">
-                    <span class="material-symbols-outlined text-ochreDark text-[20px]">auto_awesome</span>
+                    <span class="material-symbols-outlined text-ochreText text-[20px]">auto_awesome</span>
                     Optional Live AI Concierge (Gemini 3.5 Flash-Lite)
                   </h3>
                   <p class="text-xs text-umber">ESC runs 100% natively without a key. Add a free Google AI Studio key (stored only in your browser) for live generative plans.</p>
@@ -744,7 +744,7 @@
       <!-- Instant Vibe Concierge -->
       <div class="p-4 rounded-2xl paper-card space-y-3">
         <div class="flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-ochreDark text-[19px]">auto_awesome</span>
+          <span class="material-symbols-outlined text-ochreText text-[19px]">auto_awesome</span>
           <span class="font-serif font-bold text-base text-espresso">Instant Vibe Concierge</span>
         </div>
         <p class="text-xs text-umber leading-relaxed">Tell ESC your mood and get a real Chennai drop or 3-stop hangout plan instantly.</p>
@@ -776,7 +776,7 @@
       <!-- Build Info Card -->
       <div class="mt-auto p-4 rounded-2xl paper-card text-[11px] text-umber space-y-1">
         <p class="font-mono text-espresso font-bold flex items-center gap-1.5">
-          <span class="material-symbols-outlined text-[14px] text-ochreDark">code</span> ESC V2 · CHENNAI BUILD
+          <span class="material-symbols-outlined text-[14px] text-ochreText">code</span> ESC V2 · CHENNAI BUILD
         </p>
         <p>Zero API-key friction · Hyperlocal IRL Social Engine + Grassroots Arena.</p>
       </div>
@@ -910,7 +910,7 @@
   <!-- MODAL: ESC+ MEMBERSHIP -->
   <dialog id="modal-pro" aria-labelledby="proModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl bg-ivory warm-border p-6 space-y-5 text-center shadow-2xl">
-      <div class="w-12 h-12 mx-auto rounded-2xl bg-ochreSoft text-ochreDark flex items-center justify-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-ochreSoft text-ochreText flex items-center justify-center">
         <span class="material-symbols-outlined text-2xl">bolt</span>
       </div>
       <div>
@@ -1541,7 +1541,7 @@
       document.querySelectorAll('.mob-nav').forEach(btn => {
         const active = btn.dataset.nav === tab;
         btn.className = `mob-nav flex flex-col items-center gap-0.5 px-3 py-1 rounded-xl text-[11px] font-semibold relative ${
-          active ? 'text-ochreDark font-bold' : 'text-umber'
+          active ? 'text-ochreText font-bold' : 'text-umber'
         }`;
       });
 
@@ -1984,7 +1984,7 @@
       const chatBox = document.getElementById('liveChatFeed');
       chatBox.innerHTML = m.chat.map(c => `
         <div class="flex gap-2">
-          <span class="font-mono font-bold text-ochreDark shrink-0">@${escapeHTML(c.user)}:</span>
+          <span class="font-mono font-bold text-ochreText shrink-0">@${escapeHTML(c.user)}:</span>
           <span class="text-espresso">${escapeHTML(c.text)}</span>
         </div>`).join('');
       chatBox.scrollTop = chatBox.scrollHeight;
@@ -2026,7 +2026,7 @@
             <h3 class="font-serif font-bold text-base text-espresso leading-snug">${escapeHTML(t.name)}</h3>
             <p class="text-[11px] text-umber">${escapeHTML(t.venue)}</p>
             <div class="pt-2 space-y-1 text-xs font-mono">
-              <div class="flex justify-between"><span class="text-umber">Prize</span><span class="text-ochreDark font-bold">${escapeHTML(t.prize)}</span></div>
+              <div class="flex justify-between"><span class="text-umber">Prize</span><span class="text-ochreText font-bold">${escapeHTML(t.prize)}</span></div>
               <div class="flex justify-between"><span class="text-umber">Entry</span><span class="text-espresso font-bold">₹${t.fee}</span></div>
               <div class="flex justify-between"><span class="text-umber">Slots</span><span class="text-sage font-bold">${t.slotsLeft} left</span></div>
             </div>
@@ -2040,7 +2040,7 @@
 
       document.getElementById('teamLeaderboard').innerHTML = state.teams.map(team => `
         <tr class="hover:bg-parchment/60">
-          <td class="py-3 font-mono ${team.rank === 1 ? 'text-ochreDark font-bold' : 'text-umber'}">${team.rank}</td>
+          <td class="py-3 font-mono ${team.rank === 1 ? 'text-ochreText font-bold' : 'text-umber'}">${team.rank}</td>
           <td class="py-3">
             <p class="font-bold text-espresso">${escapeHTML(team.name)}</p>
             <p class="text-[10px] text-umber">${escapeHTML(team.area)}</p>
@@ -2189,7 +2189,7 @@
             </div>
 
             <div class="p-3 rounded-xl bg-parchment warm-border text-[11px] text-espresso">
-              <span class="text-ochreDark font-mono text-[10px] font-bold uppercase block mb-0.5">Ideal IRL Hangout</span>
+              <span class="text-ochreText font-mono text-[10px] font-bold uppercase block mb-0.5">Ideal IRL Hangout</span>
               ${escapeHTML(p.planIdea)}
             </div>
           </div>
@@ -2335,7 +2335,7 @@
           <div class="max-w-[80%] px-3.5 py-2.5 rounded-2xl text-xs leading-relaxed shadow-sm ${
             m.from === 'me' ? 'bg-espresso text-ivory rounded-br-sm' : 'bg-ivory warm-border text-espresso rounded-bl-sm'
           }">
-            ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreDark mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
+            ${m.sender ? `<p class="text-[10px] font-mono font-bold text-ochreText mb-0.5">${escapeHTML(m.sender)}</p>` : ''}
             <p>${escapeHTML(m.text)}</p>
             <p class="text-[9px] mt-1 ${m.from === 'me' ? 'text-ivory/60' : 'text-umber'}">${escapeHTML(m.time)}</p>
           </div>
@@ -2432,7 +2432,7 @@
                 <span class="font-serif font-bold text-base text-espresso">${escapeHTML(p.brand)}</span>
                 <span class="text-[10px] font-mono text-umber">${p.left} left</span>
               </div>
-              <p class="text-xs text-ochreDark font-bold mt-1">${escapeHTML(p.deal)}</p>
+              <p class="text-xs text-ochreText font-bold mt-1">${escapeHTML(p.deal)}</p>
               <p class="text-[11px] text-umber mt-0.5">📍 ${escapeHTML(p.area)}</p>
             </div>
             <div class="flex items-center justify-between gap-2 pt-2.5 warm-border-t">
@@ -2523,7 +2523,7 @@
         coffee: { text: '☕ Chill plan: Claim 25% off at The Brew Room & join Madras Rapid Chess at Mylapore.', action: () => { switchTab('hub', 'perks'); } }
       };
       const pick = recommendations[mood];
-      box.innerHTML = `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" class="text-ochreDark font-mono text-[11px] font-bold underline">Jump there →</button>`;
+      box.innerHTML = `<p>${escapeHTML(pick.text)}</p><button id="conciergeGoBtn" class="text-ochreText font-mono text-[11px] font-bold underline">Jump there →</button>`;
       document.getElementById('conciergeGoBtn').onclick = pick.action;
     }
 
