@@ -1224,6 +1224,7 @@
       if (tab === 'pulse' && state.pulseMode === 'map' && mapInstance) {
         setTimeout(() => mapInstance.invalidateSize(), 100);
       }
+      syncLiveTickerLifecycle();
     }
 
     // =========================================================================
@@ -2078,22 +2079,122 @@
     // =========================================================================
     // LIVE MATCH TICKER LOOP
     // =========================================================================
-    setInterval(() => {
-      LIVE_MATCHES.forEach(m => {
-        m.seconds += 1;
-        if (m.seconds >= 60) { m.seconds = 0; m.minutes += 1; }
-      });
-      if (LIVE_MATCHES[0].seconds % 10 === 0) {
-        commentaryIndex += 1;
-        LIVE_MATCHES[0].viewers += Math.floor(Math.random() * 3) - 1;
+    const desktopSidebarMediaQuery = window.matchMedia('(min-width: 1280px)');
+    let tickerId = null;
+    let lastTickTimestamp = null;
+    let tickerListenersBound = false;
+
+    function setTextIfChanged(el, nextValue) {
+      if (!el) return;
+      const nextText = String(nextValue);
+      if (el.textContent !== nextText) {
+        el.textContent = nextText;
       }
-      const cur = LIVE_MATCHES[state.activeLiveIdx];
-      document.getElementById('liveClock').textContent = formatClock(cur.minutes, cur.seconds);
-      document.getElementById('liveViewers').textContent = cur.viewers;
-      document.getElementById('liveCommentary').textContent = cur.commentary[commentaryIndex % cur.commentary.length];
-      document.getElementById('sideClock').textContent = formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds);
-      document.getElementById('sideViewers').textContent = LIVE_MATCHES[0].viewers;
-    }, 1000);
+    }
+
+    function isArenaTickerVisible() {
+      const arenaView = document.getElementById('view-arena');
+      return Boolean(arenaView && arenaView.classList.contains('active'));
+    }
+
+    function isSidebarTickerVisible() {
+      return desktopSidebarMediaQuery.matches;
+    }
+
+    function shouldRunLiveTicker() {
+      return document.visibilityState === 'visible' && (isArenaTickerVisible() || isSidebarTickerVisible());
+    }
+
+    function advanceLiveMatches(now = Date.now()) {
+      if (lastTickTimestamp === null) {
+        lastTickTimestamp = now;
+        return;
+      }
+      const elapsedSeconds = Math.floor((now - lastTickTimestamp) / 1000);
+      if (elapsedSeconds <= 0) return;
+
+      lastTickTimestamp += elapsedSeconds * 1000;
+
+      const prevLeadTotalSec = LIVE_MATCHES[0].minutes * 60 + LIVE_MATCHES[0].seconds;
+      LIVE_MATCHES.forEach(m => {
+        const totalSeconds = m.minutes * 60 + m.seconds + elapsedSeconds;
+        m.minutes = Math.floor(totalSeconds / 60);
+        m.seconds = totalSeconds % 60;
+      });
+      const nextLeadTotalSec = prevLeadTotalSec + elapsedSeconds;
+      const tenSecondSteps = Math.floor(nextLeadTotalSec / 10) - Math.floor(prevLeadTotalSec / 10);
+
+      if (tenSecondSteps > 0) {
+        commentaryIndex += tenSecondSteps;
+        for (let i = 0; i < tenSecondSteps; i += 1) {
+          LIVE_MATCHES[0].viewers = Math.max(1, LIVE_MATCHES[0].viewers + Math.floor(Math.random() * 3) - 1);
+        }
+      }
+    }
+
+    function syncVisibleTickerNodes() {
+      if (document.visibilityState !== 'visible') return;
+
+      if (isArenaTickerVisible()) {
+        const cur = LIVE_MATCHES[state.activeLiveIdx] || LIVE_MATCHES[0];
+        setTextIfChanged(document.getElementById('liveClock'), formatClock(cur.minutes, cur.seconds));
+        setTextIfChanged(document.getElementById('liveViewers'), cur.viewers);
+        setTextIfChanged(
+          document.getElementById('liveCommentary'),
+          cur.commentary[commentaryIndex % cur.commentary.length]
+        );
+      }
+
+      if (isSidebarTickerVisible()) {
+        setTextIfChanged(
+          document.getElementById('sideClock'),
+          formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds)
+        );
+        setTextIfChanged(document.getElementById('sideViewers'), LIVE_MATCHES[0].viewers);
+      }
+    }
+
+    function stopLiveTicker() {
+      if (tickerId !== null) {
+        clearInterval(tickerId);
+        tickerId = null;
+      }
+    }
+
+    function tickLiveMatches() {
+      if (!shouldRunLiveTicker()) {
+        stopLiveTicker();
+        return;
+      }
+      advanceLiveMatches(Date.now());
+      syncVisibleTickerNodes();
+    }
+
+    function syncLiveTickerLifecycle() {
+      if (shouldRunLiveTicker()) {
+        advanceLiveMatches(Date.now());
+        syncVisibleTickerNodes();
+        if (tickerId === null) {
+          tickerId = setInterval(tickLiveMatches, 1000);
+        }
+      } else {
+        if (lastTickTimestamp === null) {
+          lastTickTimestamp = Date.now();
+        }
+        stopLiveTicker();
+      }
+    }
+
+    function bindLiveTickerListeners() {
+      if (tickerListenersBound) return;
+      tickerListenersBound = true;
+      document.addEventListener('visibilitychange', syncLiveTickerLifecycle);
+      if (typeof desktopSidebarMediaQuery.addEventListener === 'function') {
+        desktopSidebarMediaQuery.addEventListener('change', syncLiveTickerLifecycle);
+      } else if (typeof desktopSidebarMediaQuery.addListener === 'function') {
+        desktopSidebarMediaQuery.addListener(syncLiveTickerLifecycle);
+      }
+    }
 
     // =========================================================================
     // BOOTSTRAP
@@ -2108,6 +2209,8 @@
       renderSidebarTicket();
       updateBadges();
       switchTab('pulse');
+      bindLiveTickerListeners();
+      syncLiveTickerLifecycle();
     }
 
     document.addEventListener('DOMContentLoaded', renderAll);
