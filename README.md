@@ -107,7 +107,15 @@ No installation, package manager, or build step is required.
    python -m http.server 8000
    ```
 
-> **Note:** An internet connection is used for CDN assets (Tailwind CSS, Google Fonts, Material Symbols, Leaflet, and CARTO map tiles).
+> **Note:** An internet connection is used for CDN assets (Google Fonts, Material Symbols, SRI-verified Leaflet `1.9.4`, and CARTO map tiles). Tailwind CSS is pre-compiled locally into `styles/tailwind.css`.
+
+### Rebuilding Tailwind CSS
+
+If you add or modify Tailwind utility classes in `index.html`, regenerate the static stylesheet with:
+
+```bash
+npx tailwindcss@3 -i styles/input.css -o styles/tailwind.css --minify
+```
 
 ---
 
@@ -137,7 +145,7 @@ All state is persisted client-side in `localStorage`:
 ## Tech Stack
 
 - **Core**: Vanilla HTML5, CSS3, and ES6+ JavaScript (single-file architecture in `index.html`)
-- **Styling**: [Tailwind CSS](https://tailwindcss.com/) (CDN) + custom Madras sand/archival paper textures & inline SVG illustrations
+- **Styling**: [Tailwind CSS](https://tailwindcss.com/) (pre-compiled static `styles/tailwind.css` via `tailwind.config.js`) + custom Madras sand/archival paper textures & inline SVG illustrations
 - **Typography & Icons**: Google Fonts (`Fraunces`, `Plus Jakarta Sans`, `JetBrains Mono`) & Material Symbols Outlined
-- **Maps**: [Leaflet](https://leafletjs.com/) (`v1.9.4`) with CARTO Voyager basemap tiles
+- **Maps**: [Leaflet](https://leafletjs.com/) (`v1.9.4`, SRI-verified) with CARTO Voyager basemap tiles
 - **Optional AI**: Google Generative Language API (`gemini-3.5-flash-lite`)
