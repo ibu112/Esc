@@ -123,6 +123,23 @@
       transition: transform 0.16s ease;
     }
     .esc-pin:hover { transform: scale(1.15); }
+
+    /* Native Modal Dialog Resets & Backdrop */
+    dialog.esc-modal {
+      margin: 0;
+      border: 0;
+      background: transparent;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      color: inherit;
+    }
+    dialog.esc-modal::backdrop {
+      background: rgba(38, 30, 22, 0.6);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+    }
   </style>
 </head>
 <body class="min-h-screen bg-parchment text-espresso selection:bg-ochreSoft selection:text-espresso">
@@ -765,11 +782,11 @@
   <!-- ==================== MODALS ==================== -->
 
   <!-- MODAL: HOST A DROP -->
-  <div id="modal-host" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-host')">
+  <dialog id="modal-host" aria-labelledby="hostModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between">
-        <h2 class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
-        <button onclick="closeModal('modal-host')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <h2 id="hostModalTitle" class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
+        <button type="button" onclick="closeModal('modal-host')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-3 text-sm">
         <div>
@@ -820,17 +837,17 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: SMART HANGOUT PLAN -->
-  <div id="modal-plan" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-plan')">
+  <dialog id="modal-plan" aria-labelledby="planModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[10px] font-mono uppercase text-plum font-bold">AI Concierge · Public Venue Plan</span>
           <h2 id="planModalTitle" class="font-serif text-xl font-extrabold text-espresso mt-0.5">Hangout Plan</h2>
         </div>
-        <button onclick="closeModal('modal-plan')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-plan')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <p id="planModalReason" class="text-xs text-espresso bg-parchment p-3.5 rounded-xl warm-border leading-relaxed"></p>
       <div id="planModalSteps" class="space-y-2.5"></div>
@@ -839,14 +856,14 @@
         <button id="planConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shadow-sm">Send Plan &amp; Chat</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TOURNAMENT REGISTRATION -->
-  <div id="modal-tournament" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-tournament')">
+  <dialog id="modal-tournament" aria-labelledby="tournModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h2 id="tournModalTitle" class="font-serif text-xl font-extrabold text-espresso">Join Competition</h2>
-        <button onclick="closeModal('modal-tournament')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-tournament')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div id="tournModalDetails" class="p-3.5 rounded-xl bg-parchment warm-border text-xs space-y-1.5"></div>
       <div class="space-y-3">
@@ -866,16 +883,16 @@
         Confirm Entry &amp; Get Pass
       </button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: ESC+ MEMBERSHIP -->
-  <div id="modal-pro" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-pro')">
+  <dialog id="modal-pro" aria-labelledby="proModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl bg-ivory warm-border p-6 space-y-5 text-center shadow-2xl">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-ochreSoft text-ochreDark flex items-center justify-center">
         <span class="material-symbols-outlined text-2xl">bolt</span>
       </div>
       <div>
-        <h2 class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
+        <h2 id="proModalTitle" class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
         <p class="text-xs text-umber mt-1">Zero booking fees, scout analytics &amp; priority perks</p>
       </div>
       <ul class="text-left text-xs space-y-2.5 bg-parchment p-4 rounded-xl warm-border text-espresso">
@@ -889,16 +906,16 @@
       </button>
       <button onclick="closeModal('modal-pro')" class="text-xs text-umber hover:text-espresso">Maybe later</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TRUST & SAFETY ARCHITECTURE -->
-  <div id="modal-safety" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-safety')">
+  <dialog id="modal-safety" aria-labelledby="safetyModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between warm-border-b pb-3">
-        <h2 class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
-          <span class="material-symbols-outlined text-sage">verified_user</span> Trust &amp; Safety Model
+        <h2 id="safetyModalTitle" class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
+          <span class="material-symbols-outlined text-sage" aria-hidden="true">verified_user</span> Trust &amp; Safety Model
         </h2>
-        <button onclick="closeModal('modal-safety')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-safety')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-2.5 text-xs text-espresso leading-relaxed">
         <div class="p-3 rounded-xl bg-parchment warm-border">
@@ -916,7 +933,7 @@
       </div>
       <button onclick="closeModal('modal-safety')" class="w-full py-2.5 rounded-xl bg-espresso text-ivory font-bold text-xs">Got It</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
@@ -1026,13 +1043,76 @@
       }, 3000);
     }
 
-    function openModal(id) {
-      const m = document.getElementById(id);
-      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    const modalTriggers = new WeakMap();
+    const initializedModals = new WeakSet();
+    const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function isVisibleFocusable(el) {
+      return Boolean(el && el.isConnected && typeof el.focus === 'function' && el.getClientRects().length > 0);
     }
+
+    function restoreModalFocus(dialog) {
+      const trigger = modalTriggers.get(dialog);
+      modalTriggers.delete(dialog);
+      if (isVisibleFocusable(trigger)) {
+        trigger.focus();
+        return;
+      }
+      const fallback = Array.from(document.querySelectorAll('#desktopNav .nav-btn, nav .mob-nav, main button')).find(isVisibleFocusable);
+      if (fallback) fallback.focus();
+    }
+
+    function initDialogElement(dialog) {
+      if (!dialog || initializedModals.has(dialog)) return;
+      initializedModals.add(dialog);
+
+      dialog.addEventListener('close', () => {
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+        restoreModalFocus(dialog);
+      });
+
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          closeModal(dialog.id);
+        }
+      });
+    }
+
+    function initModalDialogs() {
+      document.querySelectorAll('dialog.esc-modal').forEach(initDialogElement);
+    }
+
+    function openModal(id) {
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+      initDialogElement(dialog);
+      if (dialog.open) return;
+
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+        modalTriggers.set(dialog, document.activeElement);
+      } else {
+        modalTriggers.delete(dialog);
+      }
+
+      dialog.classList.remove('hidden');
+      dialog.classList.add('flex');
+      dialog.showModal();
+
+      const firstFocusable = dialog.querySelector(FOCUSABLE_SELECTOR);
+      if (firstFocusable && typeof firstFocusable.focus === 'function') {
+        firstFocusable.focus();
+      }
+    }
+
     function closeModal(id) {
-      const m = document.getElementById(id);
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+      dialog.classList.add('hidden');
+      dialog.classList.remove('flex');
+      if (dialog.open) {
+        dialog.close();
+      }
     }
 
     // =========================================================================
@@ -2236,6 +2316,7 @@
     // BOOTSTRAP
     // =========================================================================
     function renderAll() {
+      initModalDialogs();
       markAllViewsDirty();
       renderPulseFilters();
       renderRailProfile();
