@@ -6,7 +6,9 @@ const GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian', 'Bisexual', 'Non-Binary', 'Women', 'Men', 'Introvert', 'Extrovert'];
 
 const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+const LEAFLET_CSS_INTEGRITY = 'sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H';
 const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+const LEAFLET_JS_INTEGRITY = 'sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH';
 
 let escApiKey = localStorage.getItem('esc_gemini_key') || '';
 let mapInstance = null;
@@ -48,6 +50,8 @@ function loadLeafletAssets() {
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = LEAFLET_CSS_URL;
+    link.integrity = LEAFLET_CSS_INTEGRITY;
+    link.crossOrigin = 'anonymous';
     link.onload = () => {
       leafletCssLoaded = true;
       resolve();
@@ -71,6 +75,8 @@ function loadLeafletAssets() {
     }
     const script = document.createElement('script');
     script.src = LEAFLET_JS_URL;
+    script.integrity = LEAFLET_JS_INTEGRITY;
+    script.crossOrigin = 'anonymous';
     script.async = true;
     script.onload = () => {
       if (window.L) {
@@ -276,10 +282,10 @@ async function callGeminiOptional(prompt, maxTokens = 260) {
   if (!escApiKey) return null;
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(escApiKey)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': escApiKey },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: prompt }] }],
           generationConfig: { maxOutputTokens: maxTokens, thinkingConfig: { thinkingLevel: 'minimal' } }
@@ -304,10 +310,10 @@ async function testEscGeminiKey() {
   btn.disabled = true; btn.textContent = 'Testing...';
   try {
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${encodeURIComponent(val)}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent`,
       {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': val },
         body: JSON.stringify({
           contents: [{ role: 'user', parts: [{ text: 'Reply: OK' }] }],
           generationConfig: { maxOutputTokens: 16, thinkingConfig: { thinkingLevel: 'minimal' } }
@@ -1398,7 +1404,7 @@ function renderPassport() {
 
   document.getElementById('editIdentityChips').innerHTML = IDENTITY_TAGS.map(tag => {
     const active = u.identity.includes(tag);
-    return `<button data-action="toggle-user-identity" data-target="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
+    return `<button type="button" aria-pressed="${active}" data-action="toggle-user-identity" data-target="${escapeHTML(tag)}" class="px-3 py-1 rounded-full text-xs font-semibold transition ${
       active ? 'bg-plum text-white' : 'bg-parchment warm-border text-umber hover:text-espresso'
     }">${escapeHTML(tag)}</button>`;
   }).join('');

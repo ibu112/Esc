@@ -1,4 +1,6 @@
-tailwind.config = {
+/** @type {import('tailwindcss').Config} */
+module.exports = {
+  content: ['./index.html', './app.js'],
   theme: {
     extend: {
       colors: {
@@ -24,5 +26,6 @@ tailwind.config = {
         mono: ['JetBrains Mono', 'monospace']
       }
     }
-  }
+  },
+  plugins: []
 };
