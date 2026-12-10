@@ -9,12 +9,6 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700;9..144,800;9..144,900&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
   <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,400..700,0..1,0" rel="stylesheet" />
-  <!-- Leaflet Interactive Map (Free, Zero API Key) -->
-  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
-  <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
-  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-  <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
   <script>
     tailwind.config = {
       theme: {
@@ -76,6 +70,20 @@
       background: #FFFDF8;
       border: 1px solid #E4D8C1;
       box-shadow: 0 2px 10px rgba(72, 54, 30, 0.045);
+    }
+    .interactive-card {
+      display: block;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .interactive-card:focus-visible {
+      outline: 2.5px solid #261E16;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(223, 164, 54, 0.45);
     }
     .perk-card {
       background:
@@ -145,6 +153,23 @@
       outline: 3px solid #DFA436;
       outline-offset: 2px;
       border-radius: 9999px;
+    }
+
+    /* Native Modal Dialog Resets & Backdrop */
+    dialog.esc-modal {
+      margin: 0;
+      border: 0;
+      background: transparent;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      color: inherit;
+    }
+    dialog.esc-modal::backdrop {
+      background: rgba(38, 30, 22, 0.6);
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
     }
   </style>
 </head>
@@ -224,18 +249,18 @@
       </div>
 
       <!-- Mini Passport Card -->
-      <div onclick="switchTab('hub', 'passport')" class="relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
-        <div class="flex items-center gap-3">
-          <div id="railAvatar" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white">A</div>
-          <div class="min-w-0 flex-1">
-            <p id="railName" class="text-sm font-bold text-espresso truncate">Aarav</p>
-            <p class="text-[11px] text-umber font-mono flex items-center gap-1">
+      <button type="button" onclick="switchTab('hub', 'passport')" class="interactive-card relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
+        <span class="flex items-center gap-3">
+          <span id="railAvatar" aria-hidden="true" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white shrink-0">A</span>
+          <span class="min-w-0 flex-1 block">
+            <span id="railName" class="block text-sm font-bold text-espresso truncate">Aarav</span>
+            <span class="text-[11px] text-umber font-mono flex items-center gap-1">
               <span class="text-sage font-bold">98%</span> Show-Up
-            </p>
-          </div>
+            </span>
+          </span>
           <span id="railProBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-ochreSoft text-espresso font-bold">ESC+</span>
-        </div>
-      </div>
+        </span>
+      </button>
     </aside>
 
     <!-- ===================================================== -->
@@ -710,20 +735,20 @@
     <!-- ===================================================== -->
     <aside class="hidden xl:flex flex-col w-80 shrink-0 sticky top-0 h-screen p-5 warm-border-l space-y-4 overflow-y-auto bg-sand/55">
       <!-- Watching Now Live Widget -->
-      <div onclick="switchTab('arena')" class="p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="switchTab('arena')" class="interactive-card p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
+        <span class="flex items-center justify-between">
           <span class="text-[10px] font-mono font-bold text-crimson flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot"></span> WATCHING NOW · <span id="sideViewers">248</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot" aria-hidden="true"></span> WATCHING NOW · <span id="sideViewers">248</span>
           </span>
           <span class="text-[10px] font-mono text-umber font-bold" id="sideClock">38:14</span>
-        </div>
-        <div class="flex items-center justify-between text-xs font-bold text-espresso">
+        </span>
+        <span class="flex items-center justify-between text-xs font-bold text-espresso">
           <span>IITM Streetballers</span>
           <span class="font-mono px-2 py-0.5 rounded bg-ochreSoft text-espresso" id="sideScore">3 - 2</span>
           <span>Loyola Lions</span>
-        </div>
-        <p class="text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</p>
-      </div>
+        </span>
+        <span class="block text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</span>
+      </button>
 
       <!-- Instant Vibe Concierge -->
       <div class="p-4 rounded-2xl paper-card space-y-3">
@@ -788,11 +813,11 @@
   <!-- ==================== MODALS ==================== -->
 
   <!-- MODAL: HOST A DROP -->
-  <div id="modal-host" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-host')">
+  <dialog id="modal-host" aria-labelledby="hostModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 max-h-[90vh] overflow-y-auto shadow-2xl">
       <div class="flex items-center justify-between">
-        <h2 class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
-        <button onclick="closeModal('modal-host')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <h2 id="hostModalTitle" class="font-serif text-xl font-extrabold text-espresso">Host a Chennai Drop</h2>
+        <button type="button" onclick="closeModal('modal-host')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-3 text-sm">
         <div>
@@ -843,17 +868,17 @@
         </button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: SMART HANGOUT PLAN -->
-  <div id="modal-plan" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-plan')">
+  <dialog id="modal-plan" aria-labelledby="planModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <div>
           <span class="text-[10px] font-mono uppercase text-plum font-bold">AI Concierge · Public Venue Plan</span>
           <h2 id="planModalTitle" class="font-serif text-xl font-extrabold text-espresso mt-0.5">Hangout Plan</h2>
         </div>
-        <button onclick="closeModal('modal-plan')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-plan')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <p id="planModalReason" class="text-xs text-espresso bg-parchment p-3.5 rounded-xl warm-border leading-relaxed"></p>
       <div id="planModalSteps" class="space-y-2.5"></div>
@@ -862,14 +887,14 @@
         <button id="planConfirmBtn" class="flex-1 py-2.5 rounded-xl bg-ochre hover:bg-ochreDark text-espresso font-bold text-xs transition shadow-sm">Send Plan &amp; Chat</button>
       </div>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TOURNAMENT REGISTRATION -->
-  <div id="modal-tournament" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-tournament')">
+  <dialog id="modal-tournament" aria-labelledby="tournModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between">
         <h2 id="tournModalTitle" class="font-serif text-xl font-extrabold text-espresso">Join Competition</h2>
-        <button onclick="closeModal('modal-tournament')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-tournament')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div id="tournModalDetails" class="p-3.5 rounded-xl bg-parchment warm-border text-xs space-y-1.5"></div>
       <div class="space-y-3">
@@ -889,16 +914,16 @@
         Confirm Entry &amp; Get Pass
       </button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: ESC+ MEMBERSHIP -->
-  <div id="modal-pro" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-pro')">
+  <dialog id="modal-pro" aria-labelledby="proModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-sm rounded-2xl bg-ivory warm-border p-6 space-y-5 text-center shadow-2xl">
       <div class="w-12 h-12 mx-auto rounded-2xl bg-ochreSoft text-ochreDark flex items-center justify-center">
         <span class="material-symbols-outlined text-2xl">bolt</span>
       </div>
       <div>
-        <h2 class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
+        <h2 id="proModalTitle" class="font-serif text-2xl font-extrabold text-espresso">ESC+ Chennai</h2>
         <p class="text-xs text-umber mt-1">Zero booking fees, scout analytics &amp; priority perks</p>
       </div>
       <ul class="text-left text-xs space-y-2.5 bg-parchment p-4 rounded-xl warm-border text-espresso">
@@ -912,16 +937,16 @@
       </button>
       <button onclick="closeModal('modal-pro')" class="text-xs text-umber hover:text-espresso">Maybe later</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- MODAL: TRUST & SAFETY ARCHITECTURE -->
-  <div id="modal-safety" class="fixed inset-0 z-50 hidden items-center justify-center bg-espresso/60 backdrop-blur-sm p-4" onclick="if(event.target===this)closeModal('modal-safety')">
+  <dialog id="modal-safety" aria-labelledby="safetyModalTitle" class="esc-modal fixed inset-0 z-50 hidden items-center justify-center p-4">
     <div class="w-full max-w-md rounded-2xl bg-ivory warm-border p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between warm-border-b pb-3">
-        <h2 class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
-          <span class="material-symbols-outlined text-sage">verified_user</span> Trust &amp; Safety Model
+        <h2 id="safetyModalTitle" class="font-serif text-xl font-extrabold text-espresso flex items-center gap-2">
+          <span class="material-symbols-outlined text-sage" aria-hidden="true">verified_user</span> Trust &amp; Safety Model
         </h2>
-        <button onclick="closeModal('modal-safety')" class="text-umber hover:text-espresso"><span class="material-symbols-outlined">close</span></button>
+        <button type="button" onclick="closeModal('modal-safety')" aria-label="Close dialog" class="text-umber hover:text-espresso"><span class="material-symbols-outlined" aria-hidden="true">close</span></button>
       </div>
       <div class="space-y-2.5 text-xs text-espresso leading-relaxed">
         <div class="p-3 rounded-xl bg-parchment warm-border">
@@ -939,7 +964,7 @@
       </div>
       <button onclick="closeModal('modal-safety')" class="w-full py-2.5 rounded-xl bg-espresso text-ivory font-bold text-xs">Got It</button>
     </div>
-  </div>
+  </dialog>
 
   <!-- TOAST CONTAINER -->
   <div id="toastContainer" class="fixed bottom-20 lg:bottom-6 right-4 z-50 space-y-2 pointer-events-none"></div>
@@ -952,12 +977,23 @@
     const GEMINI_MODEL = 'gemini-3.5-flash-lite';
     const IDENTITY_TAGS = ['LGBTQ+ Friendly', 'Queer', 'Straight', 'Gay', 'Lesbian', 'Bisexual', 'Non-Binary', 'Women', 'Men', 'Introvert', 'Extrovert'];
 
+    const LEAFLET_CSS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.css';
+    const LEAFLET_JS_URL = 'https://unpkg.com/leaflet@1.9.4/dist/leaflet.js';
+    const LEAFLET_CLUSTER_CSS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css';
+    const LEAFLET_CLUSTER_DEFAULT_CSS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css';
+    const LEAFLET_CLUSTER_JS_URL = 'https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js';
+
     let escApiKey = localStorage.getItem('esc_gemini_key') || '';
     let mapInstance = null;
     let mapLayer = null;
     let eventMarkersById = {};
     let staticMarkers = [];
     let staticMapLayerPopulated = false;
+    let leafletAssetsPromise = null;
+    let leafletCssLoaded = false;
+    let leafletAssetsReady = false;
+    let leafletLoadAttempted = false;
+    const loadedStylesheetUrls = new Set();
     let activeTab = 'pulse';
     let pulseSearchTimer = null;
     const PULSE_SEARCH_DEBOUNCE_MS = 140;
@@ -970,6 +1006,103 @@
       'hub-perks': true,
       'hub-passport': true
     };
+
+    function isLeafletReady() {
+      return Boolean(window.L && (leafletAssetsReady || !leafletLoadAttempted));
+    }
+
+    function loadLeafletAssets() {
+      if (isLeafletReady()) {
+        return Promise.resolve(window.L);
+      }
+      if (leafletAssetsPromise) return leafletAssetsPromise;
+      leafletLoadAttempted = true;
+
+      const loadStylesheet = (url, label) => new Promise((resolve, reject) => {
+        if (loadedStylesheetUrls.has(url)) {
+          resolve();
+          return;
+        }
+        const link = document.createElement('link');
+        link.rel = 'stylesheet';
+        link.href = url;
+        link.onload = () => {
+          loadedStylesheetUrls.add(url);
+          if (url === LEAFLET_CSS_URL) leafletCssLoaded = true;
+          resolve();
+        };
+        link.onerror = () => {
+          link.remove();
+          reject(new Error(`Failed to load ${label}`));
+        };
+        const inlineStyle = document.head.querySelector('style');
+        if (inlineStyle) {
+          document.head.insertBefore(link, inlineStyle);
+        } else {
+          document.head.appendChild(link);
+        }
+      });
+
+      const loadCoreJs = () => new Promise((resolve, reject) => {
+        if (window.L) {
+          resolve(window.L);
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = LEAFLET_JS_URL;
+        script.async = true;
+        script.onload = () => {
+          if (window.L) {
+            resolve(window.L);
+          } else {
+            script.remove();
+            reject(new Error('Leaflet loaded without window.L'));
+          }
+        };
+        script.onerror = () => {
+          script.remove();
+          reject(new Error('Failed to load Leaflet JS'));
+        };
+        document.head.appendChild(script);
+      });
+
+      const loadClusterJs = () => new Promise((resolve) => {
+        if (window.L && typeof window.L.markerClusterGroup === 'function') {
+          resolve();
+          return;
+        }
+        const script = document.createElement('script');
+        script.src = LEAFLET_CLUSTER_JS_URL;
+        script.async = true;
+        script.onload = () => resolve();
+        script.onerror = () => {
+          script.remove();
+          resolve();
+        };
+        document.head.appendChild(script);
+      });
+
+      const clusterCssPromise = Promise.all([
+        loadStylesheet(LEAFLET_CLUSTER_CSS_URL, 'MarkerCluster CSS').catch(() => {}),
+        loadStylesheet(LEAFLET_CLUSTER_DEFAULT_CSS_URL, 'MarkerCluster Default CSS').catch(() => {})
+      ]);
+
+      leafletAssetsPromise = Promise.all([
+        loadStylesheet(LEAFLET_CSS_URL, 'Leaflet CSS'),
+        loadCoreJs()
+      ])
+        .then(() => Promise.all([clusterCssPromise, loadClusterJs()]))
+        .then(() => {
+          leafletAssetsReady = true;
+          return window.L;
+        })
+        .catch((err) => {
+          leafletAssetsPromise = null;
+          throw err;
+        });
+
+      return leafletAssetsPromise;
+    }
 
     function markViewsDirty(...views) {
       views.forEach(v => {
@@ -1000,11 +1133,32 @@
         renderEvents(getFilteredEvents());
         dirtyViews['pulse-list'] = false;
       } else if (view === 'pulse-map') {
-        initLeafletMap();
         const filtered = getFilteredEvents();
         renderMapPins(filtered);
-        renderLeafletMarkers(filtered);
-        dirtyViews['pulse-map'] = false;
+        if (isLeafletReady()) {
+          initLeafletMap();
+          renderLeafletMarkers(filtered);
+          dirtyViews['pulse-map'] = false;
+        } else {
+          const alreadyLoading = Boolean(leafletAssetsPromise);
+          const loadPromise = loadLeafletAssets();
+          if (!alreadyLoading) {
+            loadPromise
+              .then(() => {
+                if (!isViewVisible('pulse-map')) return;
+                initLeafletMap();
+                const latestFiltered = getFilteredEvents();
+                renderMapPins(latestFiltered);
+                renderLeafletMarkers(latestFiltered);
+                dirtyViews['pulse-map'] = false;
+              })
+              .catch(() => {
+                if (isViewVisible('pulse-map')) {
+                  showToast('Could not load interactive map. Tap Map to retry or use the pin list below.', 'crimson');
+                }
+              });
+          }
+        }
       } else if (view === 'arena') {
         renderLiveTheater();
         renderArenaLists();
@@ -1050,13 +1204,76 @@
       }, 3000);
     }
 
-    function openModal(id) {
-      const m = document.getElementById(id);
-      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    const modalTriggers = new WeakMap();
+    const initializedModals = new WeakSet();
+    const FOCUSABLE_SELECTOR = 'button:not([disabled]), [href], input:not([disabled]):not([type="hidden"]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+    function isVisibleFocusable(el) {
+      return Boolean(el && el.isConnected && typeof el.focus === 'function' && el.getClientRects().length > 0);
     }
+
+    function restoreModalFocus(dialog) {
+      const trigger = modalTriggers.get(dialog);
+      modalTriggers.delete(dialog);
+      if (isVisibleFocusable(trigger)) {
+        trigger.focus();
+        return;
+      }
+      const fallback = Array.from(document.querySelectorAll('#desktopNav .nav-btn, nav .mob-nav, main button')).find(isVisibleFocusable);
+      if (fallback) fallback.focus();
+    }
+
+    function initDialogElement(dialog) {
+      if (!dialog || initializedModals.has(dialog)) return;
+      initializedModals.add(dialog);
+
+      dialog.addEventListener('close', () => {
+        dialog.classList.add('hidden');
+        dialog.classList.remove('flex');
+        restoreModalFocus(dialog);
+      });
+
+      dialog.addEventListener('click', (event) => {
+        if (event.target === dialog) {
+          closeModal(dialog.id);
+        }
+      });
+    }
+
+    function initModalDialogs() {
+      document.querySelectorAll('dialog.esc-modal').forEach(initDialogElement);
+    }
+
+    function openModal(id) {
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+      initDialogElement(dialog);
+      if (dialog.open) return;
+
+      if (document.activeElement instanceof HTMLElement && document.activeElement !== document.body) {
+        modalTriggers.set(dialog, document.activeElement);
+      } else {
+        modalTriggers.delete(dialog);
+      }
+
+      dialog.classList.remove('hidden');
+      dialog.classList.add('flex');
+      dialog.showModal();
+
+      const firstFocusable = dialog.querySelector(FOCUSABLE_SELECTOR);
+      if (firstFocusable && typeof firstFocusable.focus === 'function') {
+        firstFocusable.focus();
+      }
+    }
+
     function closeModal(id) {
-      const m = document.getElementById(id);
-      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+      const dialog = document.getElementById(id);
+      if (!dialog) return;
+      dialog.classList.add('hidden');
+      dialog.classList.remove('flex');
+      if (dialog.open) {
+        dialog.close();
+      }
     }
 
     // =========================================================================
@@ -1342,6 +1559,7 @@
       } else if (tab === 'hub') {
         setHubSubTab(subTab || state.hubSubTab || 'chats');
       }
+      syncLiveTickerLifecycle();
     }
 
     // =========================================================================
@@ -1630,13 +1848,14 @@
       const container = document.getElementById('mapPinList');
       if (container) {
         container.innerHTML = list.map(ev => `
-          <div onclick="focusMapPin('${ev.id}')" class="p-3.5 rounded-xl paper-card hover:border-ochre cursor-pointer transition flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</p>
-              <p class="text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</p>
-            </div>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
-               class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre transition shrink-0">Go ↗</a>
+          <div class="p-3.5 rounded-xl paper-card hover:border-ochre transition flex items-center justify-between gap-3">
+            <button type="button" onclick="focusMapPin('${ev.id}')" class="interactive-card min-w-0 flex-1 rounded-lg cursor-pointer">
+              <span class="block text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</span>
+              <span class="block text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span>
+            </button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener"
+               aria-label="Directions to ${escapeHTML(ev.title)}"
+               class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso transition shrink-0">Go ↗</a>
           </div>
         `).join('');
       }
@@ -2329,33 +2548,136 @@
     // =========================================================================
     // LIVE MATCH TICKER LOOP
     // =========================================================================
-    setInterval(() => {
-      LIVE_MATCHES.forEach(m => {
-        m.seconds += 1;
-        if (m.seconds >= 60) { m.seconds = 0; m.minutes += 1; }
-      });
-      if (LIVE_MATCHES[0].seconds % 10 === 0) {
-        commentaryIndex += 1;
-        LIVE_MATCHES[0].viewers += Math.floor(Math.random() * 3) - 1;
+    const desktopSidebarMediaQuery = window.matchMedia('(min-width: 1280px)');
+    let tickerId = null;
+    let lastTickTimestamp = null;
+    let tickerListenersBound = false;
+
+    function setTextIfChanged(el, nextValue) {
+      if (!el) return;
+      const nextText = String(nextValue);
+      if (el.textContent !== nextText) {
+        el.textContent = nextText;
       }
-      const cur = LIVE_MATCHES[state.activeLiveIdx];
-      document.getElementById('liveClock').textContent = formatClock(cur.minutes, cur.seconds);
-      document.getElementById('liveViewers').textContent = cur.viewers;
-      document.getElementById('liveCommentary').textContent = cur.commentary[commentaryIndex % cur.commentary.length];
-      document.getElementById('sideClock').textContent = formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds);
-      document.getElementById('sideViewers').textContent = LIVE_MATCHES[0].viewers;
-    }, 1000);
+    }
+
+    function isArenaTickerVisible() {
+      const arenaView = document.getElementById('view-arena');
+      return Boolean(arenaView && arenaView.classList.contains('active'));
+    }
+
+    function isSidebarTickerVisible() {
+      return desktopSidebarMediaQuery.matches;
+    }
+
+    function shouldRunLiveTicker() {
+      return document.visibilityState === 'visible' && (isArenaTickerVisible() || isSidebarTickerVisible());
+    }
+
+    function advanceLiveMatches(now = Date.now()) {
+      if (lastTickTimestamp === null) {
+        lastTickTimestamp = now;
+        return;
+      }
+      const elapsedSeconds = Math.floor((now - lastTickTimestamp) / 1000);
+      if (elapsedSeconds <= 0) return;
+
+      lastTickTimestamp += elapsedSeconds * 1000;
+
+      const prevLeadTotalSec = LIVE_MATCHES[0].minutes * 60 + LIVE_MATCHES[0].seconds;
+      LIVE_MATCHES.forEach(m => {
+        const totalSeconds = m.minutes * 60 + m.seconds + elapsedSeconds;
+        m.minutes = Math.floor(totalSeconds / 60);
+        m.seconds = totalSeconds % 60;
+      });
+      const nextLeadTotalSec = prevLeadTotalSec + elapsedSeconds;
+      const tenSecondSteps = Math.floor(nextLeadTotalSec / 10) - Math.floor(prevLeadTotalSec / 10);
+
+      if (tenSecondSteps > 0) {
+        commentaryIndex += tenSecondSteps;
+        for (let i = 0; i < tenSecondSteps; i += 1) {
+          LIVE_MATCHES[0].viewers = Math.max(1, LIVE_MATCHES[0].viewers + Math.floor(Math.random() * 3) - 1);
+        }
+      }
+    }
+
+    function syncVisibleTickerNodes() {
+      if (document.visibilityState !== 'visible') return;
+
+      if (isArenaTickerVisible()) {
+        const cur = LIVE_MATCHES[state.activeLiveIdx] || LIVE_MATCHES[0];
+        setTextIfChanged(document.getElementById('liveClock'), formatClock(cur.minutes, cur.seconds));
+        setTextIfChanged(document.getElementById('liveViewers'), cur.viewers);
+        setTextIfChanged(
+          document.getElementById('liveCommentary'),
+          cur.commentary[commentaryIndex % cur.commentary.length]
+        );
+      }
+
+      if (isSidebarTickerVisible()) {
+        setTextIfChanged(
+          document.getElementById('sideClock'),
+          formatClock(LIVE_MATCHES[0].minutes, LIVE_MATCHES[0].seconds)
+        );
+        setTextIfChanged(document.getElementById('sideViewers'), LIVE_MATCHES[0].viewers);
+      }
+    }
+
+    function stopLiveTicker() {
+      if (tickerId !== null) {
+        clearInterval(tickerId);
+        tickerId = null;
+      }
+    }
+
+    function tickLiveMatches() {
+      if (!shouldRunLiveTicker()) {
+        stopLiveTicker();
+        return;
+      }
+      advanceLiveMatches(Date.now());
+      syncVisibleTickerNodes();
+    }
+
+    function syncLiveTickerLifecycle() {
+      if (shouldRunLiveTicker()) {
+        advanceLiveMatches(Date.now());
+        syncVisibleTickerNodes();
+        if (tickerId === null) {
+          tickerId = setInterval(tickLiveMatches, 1000);
+        }
+      } else {
+        if (lastTickTimestamp === null) {
+          lastTickTimestamp = Date.now();
+        }
+        stopLiveTicker();
+      }
+    }
+
+    function bindLiveTickerListeners() {
+      if (tickerListenersBound) return;
+      tickerListenersBound = true;
+      document.addEventListener('visibilitychange', syncLiveTickerLifecycle);
+      if (typeof desktopSidebarMediaQuery.addEventListener === 'function') {
+        desktopSidebarMediaQuery.addEventListener('change', syncLiveTickerLifecycle);
+      } else if (typeof desktopSidebarMediaQuery.addListener === 'function') {
+        desktopSidebarMediaQuery.addListener(syncLiveTickerLifecycle);
+      }
+    }
 
     // =========================================================================
     // BOOTSTRAP
     // =========================================================================
     function renderAll() {
+      initModalDialogs();
       markAllViewsDirty();
       renderPulseFilters();
       renderRailProfile();
       renderSidebarTicket();
       updateBadges();
       switchTab('pulse');
+      bindLiveTickerListeners();
+      syncLiveTickerLifecycle();
     }
 
     document.addEventListener('DOMContentLoaded', renderAll);
