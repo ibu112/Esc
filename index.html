@@ -74,6 +74,20 @@
       border: 1px solid #E4D8C1;
       box-shadow: 0 2px 10px rgba(72, 54, 30, 0.045);
     }
+    .interactive-card {
+      display: block;
+      width: 100%;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      appearance: none;
+      -webkit-appearance: none;
+    }
+    .interactive-card:focus-visible {
+      outline: 2.5px solid #261E16;
+      outline-offset: 2px;
+      box-shadow: 0 0 0 4px rgba(223, 164, 54, 0.45);
+    }
     .perk-card {
       background:
         radial-gradient(circle at 92% 45%, rgba(205, 160, 82, 0.22) 0%, rgba(205, 160, 82, 0.05) 32%, transparent 55%),
@@ -201,18 +215,18 @@
       </div>
 
       <!-- Mini Passport Card -->
-      <div onclick="switchTab('hub'); setHubSubTab('passport')" class="relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
-        <div class="flex items-center gap-3">
-          <div id="railAvatar" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white">A</div>
-          <div class="min-w-0 flex-1">
-            <p id="railName" class="text-sm font-bold text-espresso truncate">Aarav</p>
-            <p class="text-[11px] text-umber font-mono flex items-center gap-1">
+      <button type="button" onclick="switchTab('hub'); setHubSubTab('passport')" class="interactive-card relative z-10 p-3 rounded-2xl bg-ivory warm-border hover:border-ochre cursor-pointer transition shadow-sm">
+        <span class="flex items-center gap-3">
+          <span id="railAvatar" aria-hidden="true" class="w-10 h-10 rounded-full bg-slateBlue/80 flex items-center justify-center font-serif font-bold text-base text-white shrink-0">A</span>
+          <span class="min-w-0 flex-1 block">
+            <span id="railName" class="block text-sm font-bold text-espresso truncate">Aarav</span>
+            <span class="text-[11px] text-umber font-mono flex items-center gap-1">
               <span class="text-sage font-bold">98%</span> Show-Up
-            </p>
-          </div>
+            </span>
+          </span>
           <span id="railProBadge" class="hidden text-[10px] font-mono px-1.5 py-0.5 rounded bg-ochreSoft text-espresso font-bold">ESC+</span>
-        </div>
-      </div>
+        </span>
+      </button>
     </aside>
 
     <!-- ===================================================== -->
@@ -687,20 +701,20 @@
     <!-- ===================================================== -->
     <aside class="hidden xl:flex flex-col w-80 shrink-0 sticky top-0 h-screen p-5 warm-border-l space-y-4 overflow-y-auto bg-sand/55">
       <!-- Watching Now Live Widget -->
-      <div onclick="switchTab('arena')" class="p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
-        <div class="flex items-center justify-between">
+      <button type="button" onclick="switchTab('arena')" class="interactive-card p-4 rounded-2xl paper-card hover:border-crimson/50 cursor-pointer transition space-y-2.5">
+        <span class="flex items-center justify-between">
           <span class="text-[10px] font-mono font-bold text-crimson flex items-center gap-1.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot"></span> WATCHING NOW · <span id="sideViewers">248</span>
+            <span class="w-1.5 h-1.5 rounded-full bg-crimson live-dot" aria-hidden="true"></span> WATCHING NOW · <span id="sideViewers">248</span>
           </span>
           <span class="text-[10px] font-mono text-umber font-bold" id="sideClock">38:14</span>
-        </div>
-        <div class="flex items-center justify-between text-xs font-bold text-espresso">
+        </span>
+        <span class="flex items-center justify-between text-xs font-bold text-espresso">
           <span>IITM Streetballers</span>
           <span class="font-mono px-2 py-0.5 rounded bg-ochreSoft text-espresso" id="sideScore">3 - 2</span>
           <span>Loyola Lions</span>
-        </div>
-        <p class="text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</p>
-      </div>
+        </span>
+        <span class="block text-[11px] text-umber font-medium">Tap to open Live Telecast &amp; Cheer →</span>
+      </button>
 
       <!-- Instant Vibe Concierge -->
       <div class="p-4 rounded-2xl paper-card space-y-3">
@@ -1384,13 +1398,14 @@
       const container = document.getElementById('mapPinList');
       if (container) {
         container.innerHTML = getFilteredEvents().map(ev => `
-          <div onclick="focusMapPin('${ev.id}')" class="p-3.5 rounded-xl paper-card hover:border-ochre cursor-pointer transition flex items-center justify-between gap-3">
-            <div class="min-w-0">
-              <p class="text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</p>
-              <p class="text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</p>
-            </div>
-            <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener" onclick="event.stopPropagation()"
-               class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre transition shrink-0">Go ↗</a>
+          <div class="p-3.5 rounded-xl paper-card hover:border-ochre transition flex items-center justify-between gap-3">
+            <button type="button" onclick="focusMapPin('${ev.id}')" class="interactive-card min-w-0 flex-1 rounded-lg cursor-pointer">
+              <span class="block text-xs font-bold text-espresso truncate">${escapeHTML(ev.title)}</span>
+              <span class="block text-[11px] text-umber">${escapeHTML(ev.area)} · ${escapeHTML(ev.time)}</span>
+            </button>
+            <a href="https://www.google.com/maps/dir/?api=1&destination=${ev.lat},${ev.lng}" target="_blank" rel="noopener"
+               aria-label="Directions to ${escapeHTML(ev.title)}"
+               class="px-2.5 py-1.5 rounded-lg bg-sand warm-border text-[11px] font-mono font-bold text-espresso hover:bg-ochre focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-espresso transition shrink-0">Go ↗</a>
           </div>
         `).join('');
       }
