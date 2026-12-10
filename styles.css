@@ -1,0 +1,80 @@
+* { box-sizing: border-box; }
+body {
+  background-color: #FAF5EA;
+  color: #261E16;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  -webkit-font-smoothing: antialiased;
+  position: relative;
+}
+
+/* Subtle Matte Archival Paper Grain */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.035;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 220 220' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+
+.warm-border { border: 1px solid #E4D8C1; }
+.warm-border-b { border-bottom: 1px solid #E4D8C1; }
+.warm-border-t { border-top: 1px solid #E4D8C1; }
+.warm-border-r { border-right: 1px solid #E4D8C1; }
+.warm-border-l { border-left: 1px solid #E4D8C1; }
+
+.paper-card {
+  background: #FFFDF8;
+  border: 1px solid #E4D8C1;
+  box-shadow: 0 2px 10px rgba(72, 54, 30, 0.045);
+}
+.perk-card {
+  background:
+    radial-gradient(circle at 92% 45%, rgba(205, 160, 82, 0.22) 0%, rgba(205, 160, 82, 0.05) 32%, transparent 55%),
+    linear-gradient(180deg, #FBF2DE 0%, #F5E7CA 100%);
+  border: 1px solid #E4CFA3;
+  box-shadow: 0 3px 12px rgba(120, 86, 30, 0.07);
+}
+.glass-warm {
+  background: rgba(250, 245, 234, 0.92);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: #F2EAD9; }
+::-webkit-scrollbar-thumb { background: #D2C3A8; border-radius: 999px; }
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.3); }
+}
+.live-dot { animation: pulseDot 1.4s ease-in-out infinite; }
+
+.tab-view { display: none; }
+.tab-view.active { display: block; animation: fadeIn 0.2s ease-out; }
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Warm Leaflet Map Overrides */
+.leaflet-container { font-family: 'Plus Jakarta Sans', sans-serif; background: #EFE7D6; }
+.leaflet-popup-content-wrapper {
+  background: #FFFDF8;
+  color: #261E16;
+  border: 1px solid #DECFA9;
+  border-radius: 14px;
+  box-shadow: 0 10px 25px rgba(38, 30, 22, 0.16);
+}
+.leaflet-popup-tip { background: #FFFDF8; }
+.esc-pin {
+  display: flex; align-items: center; justify-content: center;
+  width: 34px; height: 34px; border-radius: 9999px; font-size: 16px;
+  border: 2.5px solid #FFFDF8; box-shadow: 0 4px 12px rgba(38, 30, 22, 0.32);
+  transition: transform 0.16s ease;
+}
+.esc-pin:hover { transform: scale(1.15); }
